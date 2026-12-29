@@ -3,20 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Panel de Estudio</title>
-  <!-- PWA Meta Tags para iPhone / iPad -->
+  <title>Panel Personal</title>
+
+  <!-- Meta tags PWA para iPhone / iPad -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Panel" />
+  <meta name="apple-mobile-web-app-title" content="Panel Personal" />
   <meta name="theme-color" content="#f8fafc" id="meta-theme-color" />
-  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M9 10h14v2H9zm0 5h14v2H9zm0 5h9v2H9z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M10 10h12v2.5H10zm0 5h12v2.5H10zm0 5h8v2.5h-8z' fill='%23fff'/%3E%3C/svg%3E" />
 
   <!-- Tipografía Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS -->
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -29,26 +30,21 @@
     };
   </script>
 
-  <!-- Supabase JS v2 & SheetJS -->
+  <!-- Supabase JS v2 & SheetJS CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-    /* Sombreado alterno por número de tema (inspirado en el Excel del usuario) */
+    .safe-top { padding-top: env(safe-area-inset-top); }
     .tema-odd { background-color: #fefce8; }
     .tema-even { background-color: #fef08a80; }
     .dark .tema-odd { background-color: rgba(250, 204, 21, 0.05); }
     .dark .tema-even { background-color: rgba(250, 204, 21, 0.13); }
     .tema-odd:hover, .tema-even:hover { filter: brightness(0.97); }
-    .dark .tema-odd:hover, .dark .tema-even:hover { filter: brightness(1.15); }
-
-    /* Transiciones suaves y scrollbar discreta */
+    .dark .tema-odd:hover, .dark .tema-even:hover { filter: brightness(1.14); }
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
-    .safe-top { padding-top: env(safe-area-inset-top); }
-
-    /* Réplica exacta de Google para el botón de emergencia */
     #panic-screen { font-family: Arial, sans-serif; }
   </style>
 </head>
@@ -66,17 +62,19 @@
     </div>
 
     <div class="flex flex-col items-center px-4 -mt-20">
-      <div id="panic-google-logo" class="text-[72px] sm:text-[88px] font-normal tracking-[-3px] mb-6 cursor-default" title="">
+      <div id="panic-google-logo" class="text-[72px] sm:text-[88px] font-normal tracking-[-3px] mb-6 cursor-default">
         <span style="color:#4285F4">G</span><span style="color:#EA4335">o</span><span style="color:#FBBC05">o</span><span style="color:#4285F4">g</span><span style="color:#34A853">l</span><span style="color:#EA4335">e</span>
       </div>
-      <div class="w-full max-w-[584px] flex items-center border border-[#dfe1e5] hover:shadow-md focus-within:shadow-md rounded-full px-4 py-2.5 bg-white">
-        <svg class="w-5 h-5 text-[#9aa0a6] mr-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/></svg>
-        <input id="panic-search-input" type="text" class="w-full outline-none text-[16px] text-[#202124] bg-transparent" autocomplete="off" />
-      </div>
-      <div class="flex gap-3 mt-7">
-        <button onclick="fakeGoogleSearch()" class="bg-[#f8f9fa] border border-[#f8f9fa] hover:border-[#dadce0] hover:shadow-sm text-[#3c4043] text-[14px] px-4 py-2 rounded">Buscar con Google</button>
-        <button onclick="fakeGoogleSearch()" class="bg-[#f8f9fa] border border-[#f8f9fa] hover:border-[#dadce0] hover:shadow-sm text-[#3c4043] text-[14px] px-4 py-2 rounded">Voy a tener suerte</button>
-      </div>
+      <form onsubmit="fakeGoogleSearch(event)" class="w-full max-w-[584px] flex flex-col items-center">
+        <div class="w-full flex items-center border border-[#dfe1e5] hover:shadow-md focus-within:shadow-md rounded-full px-4 py-2.5 bg-white">
+          <svg class="w-5 h-5 text-[#9aa0a6] mr-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/></svg>
+          <input id="panic-search-input" type="text" class="w-full outline-none text-[16px] text-[#202124] bg-transparent" autocomplete="off" />
+        </div>
+        <div class="flex gap-3 mt-7">
+          <button type="submit" class="bg-[#f8f9fa] border border-[#f8f9fa] hover:border-[#dadce0] hover:shadow-sm text-[#3c4043] text-[14px] px-4 py-2 rounded">Buscar con Google</button>
+          <button type="submit" class="bg-[#f8f9fa] border border-[#f8f9fa] hover:border-[#dadce0] hover:shadow-sm text-[#3c4043] text-[14px] px-4 py-2 rounded">Voy a tener suerte</button>
+        </div>
+      </form>
     </div>
 
     <div class="bg-[#f2f2f2] text-[#70757a] text-[14px]">
@@ -92,102 +90,87 @@
     </div>
   </div>
 
-  <!-- ==================== TOASTS & CONTENEDOR DE MODALES ==================== -->
+  <!-- ==================== TOASTS, MODALES Y LIGHTBOX ==================== -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
   <div id="modal-root"></div>
   <div id="lightbox-root"></div>
 
-  <!-- ==================== PANTALLA DE CONEXIÓN / LOGIN ==================== -->
-  <div id="auth-screen" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-white to-blue-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-    <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-xl p-7 sm:p-8">
-      <div class="flex items-center justify-between mb-6">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">P</div>
-          <div>
-            <h1 class="text-xl font-bold tracking-tight">Panel de Estudio</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Organizador personal sincronizado</p>
+  <!-- ==================== PANTALLA DE ACCESO PRIVADO (NEUTRA) ==================== -->
+  <div id="auth-screen" class="hidden min-h-screen flex flex-col bg-gradient-to-br from-slate-100 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+    <!-- Botones discretos arriba a la derecha también en el login -->
+    <div class="flex justify-end items-center gap-2 p-4 safe-top">
+      <button onclick="toggleTheme()" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400" title="Cambiar tema">
+        <svg class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>
+        <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>
+      </button>
+      <button onclick="activatePanic()" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" title="Modo discreto (doble Esc)">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/></svg>
+      </button>
+    </div>
+
+    <div class="flex-1 flex items-center justify-center p-4 -mt-12">
+      <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-xl p-7 sm:p-8">
+        <div class="flex flex-col items-center text-center mb-6">
+          <div class="w-12 h-12 rounded-2xl bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center shadow-sm mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
           </div>
+          <h1 class="text-xl font-bold tracking-tight">Panel Personal</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Acceso privado</p>
         </div>
-        <button onclick="toggleTheme()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" title="Cambiar tema">
-          <span class="theme-icon">🌓</span>
-        </button>
-      </div>
 
-      <!-- Paso A: Configurar Supabase -->
-      <div id="auth-config-box" class="hidden space-y-4">
-        <div class="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 text-xs text-blue-800 dark:text-blue-200 leading-relaxed">
-          Pega aquí tu <strong>Project URL</strong> y tu <strong>Publishable / Anon Key</strong> de Supabase. Se guardarán solo en este dispositivo.
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Project URL</label>
-          <input id="cfg-sb-url" type="url" placeholder="https://tuproyecto.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Publishable / Anon Key</label>
-          <input id="cfg-sb-key" type="password" placeholder="sb_publishable_... o eyJ..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-        </div>
-        <button onclick="saveSupabaseConfig()" class="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:opacity-90 text-white font-semibold text-sm transition">
-          Guardar conexión y continuar
-        </button>
-      </div>
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+          <!-- Campos de conexión (ocultos automáticamente si las constantes están rellenas) -->
+          <div id="connection-fields-wrapper" class="space-y-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Project URL</label>
+              <input id="login-sb-url" type="url" placeholder="https://tuproyecto.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Publishable Key</label>
+              <input id="login-sb-key" type="password" placeholder="sb_publishable_... o eyJ..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+          </div>
 
-      <!-- Paso B: Login con Supabase -->
-      <form id="auth-login-box" onsubmit="handleLogin(event)" class="hidden space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Correo electrónico</label>
-          <input id="login-email" type="email" required autocomplete="email" placeholder="tu@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Contraseña</label>
-          <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-        </div>
-        <div id="login-error" class="hidden text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 p-2.5 rounded-xl"></div>
-        <button id="login-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:opacity-90 text-white font-semibold text-sm transition">
-          Iniciar sesión
-        </button>
-        <div class="text-center">
-          <button type="button" onclick="showSupabaseConfigForm()" class="text-xs text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 underline">
-            Cambiar conexión Supabase
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Correo electrónico</label>
+            <input id="login-email" type="email" required autocomplete="email" placeholder="nombre@ejemplo.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Contraseña</label>
+            <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+
+          <div id="login-error" class="hidden text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 p-3 rounded-xl"></div>
+
+          <button id="login-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:opacity-90 text-white font-semibold text-sm transition">
+            Iniciar sesión
           </button>
-        </div>
-      </form>
-
-      <div class="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800">
-        <button type="button" onclick="enterDemoMode()" class="w-full py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium text-sm transition">
-          Probar en Modo Demo local (sin conectar)
-        </button>
+        </form>
       </div>
     </div>
   </div>
 
-  <!-- ==================== APLICACIÓN PRINCIPAL ==================== -->
+  <!-- ==================== APLICACIÓN PRINCIPAL (SOLO AUTENTICADO) ==================== -->
   <div id="app-shell" class="hidden min-h-screen flex flex-col">
-    <!-- Barra superior fija -->
     <header class="sticky top-0 z-40 safe-top bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-      <!-- Aviso discreto si está en Modo Demo -->
-      <div id="demo-banner" class="hidden bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-900 px-4 py-1.5 text-xs text-amber-800 dark:text-amber-200 flex items-center justify-center gap-3">
-        <span>Modo Demo local (los cambios se guardan solo en este navegador)</span>
-        <button onclick="exitDemoToConnect()" class="font-semibold underline hover:opacity-80">Conectar Supabase</button>
-      </div>
-
       <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 sm:gap-5 min-w-0">
+        <div class="flex items-center gap-2 sm:gap-4 min-w-0">
           <button onclick="navigate('oposiciones')" class="flex items-center gap-2 font-bold text-base tracking-tight shrink-0">
             <span class="w-8 h-8 rounded-xl bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center text-sm">P</span>
-            <span class="hidden sm:inline">Panel de Estudio</span>
+            <span class="hidden sm:inline">Panel Personal</span>
           </button>
 
-          <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar">
-            <button data-nav="oposiciones" onclick="navigate('oposiciones')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Oposiciones</button>
+          <nav class="flex items-center gap-1 overflow-x-auto">
+            <button data-nav="oposiciones" onclick="navigate('oposiciones')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Inicio</button>
             <button data-nav="leyes" onclick="navigate('leyes')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Biblioteca de Leyes</button>
-            <button data-nav="comparar" onclick="navigate('comparar')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Comparar</button>
+            <button data-nav="comparar" onclick="navigate('comparar')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Comparador</button>
           </nav>
         </div>
 
-        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-          <span id="sync-indicator" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-slate-400 mr-1"></span>
-          <button onclick="openSettingsModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300" title="Ajustes y Backup">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <span id="sync-indicator" class="hidden md:inline-flex items-center text-[11px] text-slate-400 mr-1"></span>
+          <button onclick="exportBackupJson()" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300" title="Descargar copia de seguridad JSON">
+            Backup JSON
           </button>
           <button onclick="toggleTheme()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300" title="Cambiar tema claro/oscuro">
             <svg class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>
@@ -196,28 +179,30 @@
           <button onclick="activatePanic()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" title="Modo discreto (doble Esc)">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/></svg>
           </button>
+          <button onclick="logout()" class="px-2.5 py-1.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold text-rose-600 dark:text-rose-400" title="Cerrar sesión">
+            Salir
+          </button>
         </div>
       </div>
     </header>
 
-    <!-- Contenido principal dinámico -->
     <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6"></main>
   </div>
 
 <script>
-// ============================================================================
-// CONFIGURACIÓN INICIAL DE SUPABASE (opcional: rellenar para no pedir claves)
-// ============================================================================
-const DEFAULT_SUPABASE_URL = '';
-const DEFAULT_SUPABASE_KEY = '';
+// =========================================================================
+// CONFIGURACIÓN FIJA DE SUPABASE (Pega tus dos claves entre las comillas)
+// =========================================================================
+const SUPABASE_URL = "";
+const SUPABASE_PUBLISHABLE_KEY = "";
 
-// ============================================================================
-// ESTADO GLOBAL DE LA APLICACIÓN
-// ============================================================================
+// =========================================================================
+// ESTADO GLOBAL (SIN MODO DEMO NI DATOS DE EJEMPLO)
+// =========================================================================
 let sb = null;
-let isDemoMode = false;
 let currentUser = null;
 
+const STATE_ORDER = ['sin_tocar', 'leido', 'resumido', 'dominado', 'revisar'];
 const STATE_META = {
   sin_tocar: { label: 'Sin tocar', badge: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', cell: 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700' },
   leido:     { label: 'Leído',     badge: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200', cell: 'bg-amber-100 hover:bg-amber-200 text-amber-900 dark:bg-amber-900/60 dark:hover:bg-amber-800/70 dark:text-amber-100 border-amber-300 dark:border-amber-700' },
@@ -251,31 +236,27 @@ const ui = {
   currentSubtemaId: null,
   currentArticuloId: null,
   currentLeyId: null,
-  articleNavContext: [], // array de articulo_ids para Anterior/Siguiente
+  articleNavContext: [],
   articleReturnView: 'estudiar',
   editMode: false,
+  unlinkModeLeyId: null,
   temarioSearch: '',
-  openBloques: {}, // { bloqueName: true }
+  openBloques: {},
   compareIds: [],
   compareSearch: ''
 };
 
-// ============================================================================
-// UTILIDADES GENERALES
-// ============================================================================
+let editingOfficialText = false;
+
+// =========================================================================
+// UTILIDADES
+// =========================================================================
 function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 }
 
 function norm(str) {
   return String(str ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-}
-
-function uuid() {
-  return crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-    const r = Math.random() * 16 | 0;
-    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
-  });
 }
 
 function parseArticleOrder(numStr) {
@@ -290,7 +271,6 @@ function parseArticleOrder(numStr) {
 }
 
 function parseRangeInput(str) {
-  // Convierte "1-5, 14, 20-22, 10 bis" en lista ordenada sin duplicados
   const out = [];
   const seen = new Set();
   String(str || '').split(/[,;\n]+/).forEach(part => {
@@ -306,8 +286,9 @@ function parseRangeInput(str) {
           if (!seen.has(s)) { seen.add(s); out.push(s); }
         }
       }
-    } else {
-      if (!seen.has(p)) { seen.add(p); out.push(p); }
+    } else if (!seen.has(p)) {
+      seen.add(p);
+      out.push(p);
     }
   });
   return out;
@@ -321,8 +302,8 @@ function showToast(msg, type = 'info') {
     warn: 'bg-amber-500 text-white'
   };
   const el = document.createElement('div');
-  el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
-  el.innerHTML = `<span>${esc(msg)}</span>`;
+  el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+  el.textContent = msg;
   document.getElementById('toast-container').appendChild(el);
   setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
 }
@@ -364,11 +345,11 @@ function confirmDialog(title, message, onConfirm, danger = true) {
   };
 }
 
-// ============================================================================
+// =========================================================================
 // TEMA CLARO / OSCURO
-// ============================================================================
+// =========================================================================
 function initTheme() {
-  const saved = localStorage.getItem('opo_theme');
+  const saved = localStorage.getItem('pp_theme');
   const dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.classList.toggle('dark', dark);
   document.getElementById('meta-theme-color').setAttribute('content', dark ? '#020617' : '#f8fafc');
@@ -376,14 +357,14 @@ function initTheme() {
 
 function toggleTheme() {
   const isDark = document.documentElement.classList.toggle('dark');
-  localStorage.setItem('opo_theme', isDark ? 'dark' : 'light');
+  localStorage.setItem('pp_theme', isDark ? 'dark' : 'light');
   document.getElementById('meta-theme-color').setAttribute('content', isDark ? '#020617' : '#f8fafc');
 }
 
-// ============================================================================
-// BOTÓN DE EMERGENCIA (PANTALLA FALSA DE GOOGLE)
-// ============================================================================
-const ORIGINAL_TITLE = 'Panel de Estudio';
+// =========================================================================
+// PANTALLA FALSA DE GOOGLE (BOTÓN DE EMERGENCIA)
+// =========================================================================
+const ORIGINAL_TITLE = 'Panel Personal';
 const ORIGINAL_FAVICON = document.getElementById('dynamic-favicon').href;
 const GOOGLE_FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23EA4335' d='M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z'/%3E%3Cpath fill='%234285F4' d='M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z'/%3E%3Cpath fill='%23FBBC05' d='M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z'/%3E%3Cpath fill='%2334A853' d='M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z'/%3E%3C/svg%3E";
 let lastEscTime = 0;
@@ -392,8 +373,9 @@ function activatePanic() {
   document.getElementById('panic-screen').classList.remove('hidden');
   document.title = 'Google';
   document.getElementById('dynamic-favicon').href = GOOGLE_FAVICON;
-  document.getElementById('panic-search-input').value = '';
-  document.getElementById('panic-search-input').focus();
+  const inp = document.getElementById('panic-search-input');
+  inp.value = '';
+  inp.focus();
 }
 
 function deactivatePanic() {
@@ -402,9 +384,12 @@ function deactivatePanic() {
   document.getElementById('dynamic-favicon').href = ORIGINAL_FAVICON;
 }
 
-function fakeGoogleSearch() {
+function fakeGoogleSearch(e) {
+  if (e) e.preventDefault();
   const q = document.getElementById('panic-search-input').value.trim();
-  if (q) window.open('https://www.google.es/search?q=' + encodeURIComponent(q), '_blank');
+  window.location.href = q
+    ? 'https://www.google.es/search?q=' + encodeURIComponent(q)
+    : 'https://www.google.es';
 }
 
 document.getElementById('panic-google-logo').addEventListener('dblclick', deactivatePanic);
@@ -417,44 +402,159 @@ document.addEventListener('keydown', e => {
   }
   if (!panicVisible && e.key === 'Escape') {
     const now = Date.now();
-    if (now - lastEscTime < 500) {
+    if (now - lastEscTime < 600) {
       activatePanic();
       lastEscTime = 0;
     } else {
       lastEscTime = now;
     }
   }
-  // Navegación con flechas en vista de artículo
-  if (!panicVisible && ui.view === 'articulo' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+  if (!panicVisible && currentUser && ui.view === 'articulo' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
     if (e.key === 'ArrowLeft') navigateArticleStep(-1);
     if (e.key === 'ArrowRight') navigateArticleStep(1);
   }
 });
 
-// ============================================================================
-// CAPA DE DATOS (SUPABASE + MODO DEMO LOCAL)
-// ============================================================================
-function getSupabaseCreds() {
+// =========================================================================
+// AUTENTICACIÓN ESTRICTA CON SUPABASE
+// =========================================================================
+function hasHardcodedConfig() {
+  return Boolean(SUPABASE_URL.trim() && SUPABASE_PUBLISHABLE_KEY.trim());
+}
+
+function getEffectiveConfig() {
+  if (hasHardcodedConfig()) {
+    return { url: SUPABASE_URL.trim(), key: SUPABASE_PUBLISHABLE_KEY.trim() };
+  }
   return {
-    url: DEFAULT_SUPABASE_URL || localStorage.getItem('opo_sb_url') || '',
-    key: DEFAULT_SUPABASE_KEY || localStorage.getItem('opo_sb_key') || ''
+    url: (localStorage.getItem('pp_sb_url') || '').trim(),
+    key: (localStorage.getItem('pp_sb_key') || '').trim()
   };
 }
 
-function saveDemoToStorage() {
-  if (isDemoMode) {
-    try { localStorage.setItem('opo_demo_db_v1', JSON.stringify(db)); } catch (e) {}
+function showLoginScreen() {
+  document.getElementById('app-shell').classList.add('hidden');
+  document.getElementById('auth-screen').classList.remove('hidden');
+
+  const wrapper = document.getElementById('connection-fields-wrapper');
+  const urlInp = document.getElementById('login-sb-url');
+  const keyInp = document.getElementById('login-sb-key');
+
+  if (hasHardcodedConfig()) {
+    wrapper.classList.add('hidden');
+    urlInp.required = false;
+    keyInp.required = false;
+  } else {
+    wrapper.classList.remove('hidden');
+    urlInp.required = true;
+    keyInp.required = true;
+    urlInp.value = localStorage.getItem('pp_sb_url') || '';
+    keyInp.value = localStorage.getItem('pp_sb_key') || '';
   }
+}
+
+async function initApp() {
+  initTheme();
+  const { url, key } = getEffectiveConfig();
+
+  if (url && key) {
+    try {
+      sb = window.supabase.createClient(url, key);
+      const { data: { session } } = await sb.auth.getSession();
+      if (session && session.user) {
+        currentUser = session.user;
+        await enterAuthenticatedApp();
+        return;
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  showLoginScreen();
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const errBox = document.getElementById('login-error');
+  const btn = document.getElementById('login-submit-btn');
+  errBox.classList.add('hidden');
+
+  let url = SUPABASE_URL.trim();
+  let key = SUPABASE_PUBLISHABLE_KEY.trim();
+  if (!hasHardcodedConfig()) {
+    url = document.getElementById('login-sb-url').value.trim();
+    key = document.getElementById('login-sb-key').value.trim();
+    if (!url.startsWith('http') || !key) {
+      errBox.textContent = 'Introduce una Project URL y una Publishable Key válidas.';
+      errBox.classList.remove('hidden');
+      return;
+    }
+    localStorage.setItem('pp_sb_url', url);
+    localStorage.setItem('pp_sb_key', key);
+  }
+
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+
+  btn.disabled = true;
+  btn.textContent = 'Verificando...';
+
+  try {
+    sb = window.supabase.createClient(url, key);
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error || !data.session) {
+      errBox.textContent = error ? error.message : 'No se pudo iniciar sesión.';
+      errBox.classList.remove('hidden');
+      return;
+    }
+    currentUser = data.user;
+    await enterAuthenticatedApp();
+  } catch (err) {
+    errBox.textContent = 'Error de conexión con el servidor.';
+    errBox.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Iniciar sesión';
+  }
+}
+
+async function logout() {
+  closeModal();
+  if (sb) await sb.auth.signOut();
+  currentUser = null;
+  Object.keys(db).forEach(k => db[k] = []);
+  document.getElementById('login-password').value = '';
+  showLoginScreen();
+}
+
+async function enterAuthenticatedApp() {
+  document.getElementById('auth-screen').classList.add('hidden');
+  document.getElementById('app-shell').classList.remove('hidden');
+  await loadAllData();
+  navigate('oposiciones');
+}
+
+// =========================================================================
+// OPERACIONES CRUD SUPABASE
+// =========================================================================
+async function loadAllData() {
+  setSyncStatus('Cargando...');
+  const tables = ['oposiciones', 'temario_subtemas', 'leyes', 'articulos', 'subtema_articulos', 'articulo_vinculos', 'preguntas_test', 'sinonimos_comparador'];
+  const results = await Promise.all(tables.map(t => sb.from(t).select('*')));
+  let hasErr = false;
+  results.forEach((res, i) => {
+    if (res.error) {
+      hasErr = true;
+      showToast(`Error en ${tables[i]}: ${res.error.message}`, 'error');
+    } else {
+      db[tables[i]] = res.data || [];
+    }
+  });
+  setSyncStatus(hasErr ? 'Error' : 'Sincronizado');
 }
 
 async function dbInsert(table, rows) {
   const arr = Array.isArray(rows) ? rows : [rows];
-  if (isDemoMode) {
-    const inserted = arr.map(r => ({ id: r.id || uuid(), created_at: new Date().toISOString(), ...r }));
-    db[table].push(...inserted);
-    saveDemoToStorage();
-    return inserted;
-  }
   setSyncStatus('Guardando...');
   const { data, error } = await sb.from(table).insert(arr).select();
   setSyncStatus(error ? 'Error' : 'Sincronizado');
@@ -464,12 +564,6 @@ async function dbInsert(table, rows) {
 }
 
 async function dbUpdate(table, id, patch) {
-  if (isDemoMode) {
-    const idx = db[table].findIndex(x => x.id === id);
-    if (idx >= 0) db[table][idx] = { ...db[table][idx], ...patch };
-    saveDemoToStorage();
-    return db[table][idx];
-  }
   setSyncStatus('Guardando...');
   const { data, error } = await sb.from(table).update(patch).eq('id', id).select().single();
   setSyncStatus(error ? 'Error' : 'Sincronizado');
@@ -480,23 +574,6 @@ async function dbUpdate(table, id, patch) {
 }
 
 async function dbDelete(table, id) {
-  if (isDemoMode) {
-    db[table] = db[table].filter(x => x.id !== id);
-    if (table === 'oposiciones') {
-      const subIds = new Set(db.temario_subtemas.filter(s => s.oposicion_id === id).map(s => s.id));
-      db.temario_subtemas = db.temario_subtemas.filter(s => s.oposicion_id !== id);
-      db.subtema_articulos = db.subtema_articulos.filter(sa => !subIds.has(sa.subtema_id));
-    } else if (table === 'temario_subtemas') {
-      db.subtema_articulos = db.subtema_articulos.filter(sa => sa.subtema_id !== id);
-    } else if (table === 'leyes') {
-      const artIds = new Set(db.articulos.filter(a => a.ley_id === id).map(a => a.id));
-      db.articulos = db.articulos.filter(a => a.ley_id !== id);
-      db.subtema_articulos = db.subtema_articulos.filter(sa => !artIds.has(sa.articulo_id));
-      db.articulo_vinculos = db.articulo_vinculos.filter(v => !artIds.has(v.articulo_origen_id) && !artIds.has(v.articulo_destino_id));
-    }
-    saveDemoToStorage();
-    return;
-  }
   setSyncStatus('Eliminando...');
   const { error } = await sb.from(table).delete().eq('id', id);
   setSyncStatus(error ? 'Error' : 'Sincronizado');
@@ -505,194 +582,9 @@ async function dbDelete(table, id) {
   if (table === 'oposiciones' || table === 'leyes') await loadAllData();
 }
 
-async function loadAllData() {
-  if (isDemoMode) {
-    const saved = localStorage.getItem('opo_demo_db_v1');
-    if (saved) {
-      Object.assign(db, JSON.parse(saved));
-    } else {
-      seedDemoMemory();
-      saveDemoToStorage();
-    }
-    return;
-  }
-  setSyncStatus('Cargando...');
-  const tables = ['oposiciones', 'temario_subtemas', 'leyes', 'articulos', 'subtema_articulos', 'articulo_vinculos', 'preguntas_test', 'sinonimos_comparador'];
-  const results = await Promise.all(tables.map(t => sb.from(t).select('*')));
-  results.forEach((res, i) => {
-    if (res.error) showToast(`Error cargando ${tables[i]}: ${res.error.message}`, 'error');
-    else db[tables[i]] = res.data || [];
-  });
-  setSyncStatus('Sincronizado');
-}
-
-// ============================================================================
-// DATOS DE EJEMPLO (DEMO Y SEED EN SUPABASE)
-// ============================================================================
-function buildSampleDataPayload() {
-  const opo1 = {
-    nombre: 'Ejecutivo de Vigilancia Aduanera', icono: '⚓', color: '#2563eb',
-    administracion: 'Agencia Tributaria (AEAT)', grupo: 'A2', plazas: '11',
-    estado_convocatoria: 'Pendiente convocatoria 2026', estado_etiqueta: 'Objetivo',
-    salario: '34.000 – 40.000 €', ultimas_fechas: 'Noviembre 2024', fecha_prevista: 'Finales 2026',
-    sistema_pruebas: 'Oposición libre · Test + Idioma + Supuesto práctico',
-    web_url: 'https://sede.agenciatributaria.gob.es', boe_url: 'https://www.boe.es', carpeta_url: '',
-    notas: 'Especialidad Investigación / Navegación.', orden: 1
-  };
-  const opo2 = {
-    nombre: 'Auxiliar Administrativo CM', icono: '🏛️', color: '#059669',
-    administracion: 'Comunidad de Madrid', grupo: 'C2', plazas: '450',
-    estado_convocatoria: 'Inscripción abierta', estado_etiqueta: 'Investigando',
-    salario: '21.000 – 24.000 €', ultimas_fechas: 'Mayo 2025', fecha_prevista: 'Primer semestre 2027',
-    sistema_pruebas: 'Oposición libre · Test único (Legislación + Psicotécnicos)',
-    web_url: 'https://www.comunidad.madrid', boe_url: 'https://www.bocm.es', carpeta_url: '',
-    notas: 'Comparte gran parte de Constitucional y Ley 39/2015.', orden: 2
-  };
-  return { opo1, opo2 };
-}
-
-function seedDemoMemory() {
-  Object.keys(db).forEach(k => db[k] = []);
-  const { opo1, opo2 } = buildSampleDataPayload();
-  const o1 = { id: uuid(), ...opo1 };
-  const o2 = { id: uuid(), ...opo2 };
-  db.oposiciones.push(o1, o2);
-
-  const l1 = { id: uuid(), codigo_boe: 'BOE-A-1978-31229', nombre: 'Constitución Española de 1978', nombre_corto: 'Constitución Española', url_boe: 'https://www.boe.es/buscar/act.php?id=BOE-A-1978-31229' };
-  const l2 = { id: uuid(), codigo_boe: 'BOE-A-2015-10565', nombre: 'Ley 39/2015, del Procedimiento Administrativo Común', nombre_corto: 'Ley 39/2015', url_boe: 'https://www.boe.es/buscar/act.php?id=BOE-A-2015-10565' };
-  db.leyes.push(l1, l2);
-
-  const ceArts = [];
-  for (let i = 1; i <= 55; i++) {
-    ceArts.push({
-      id: uuid(), ley_id: l1.id, numero: String(i), numero_orden: i,
-      ubicacion: i <= 9 ? 'Título Preliminar' : 'Título I · De los derechos y deberes fundamentales',
-      titulo_articulo: i === 1 ? 'Estado social y democrático de Derecho' : (i === 14 ? 'Igualdad ante la ley' : ''),
-      texto_oficial: i === 1
-        ? '1. España se constituye en un Estado social y democrático de Derecho, que propugna como valores superiores de su ordenamiento jurídico la libertad, la justicia, la igualdad y el pluralismo político.\n\n2. La soberanía nacional reside en el pueblo español, del que emanan los poderes del Estado.\n\n3. La forma política del Estado español es la Monarquía parlamentaria.'
-        : (i === 14 ? 'Los españoles son iguales ante la ley, sin que pueda prevalecer discriminación alguna por razón de nacimiento, raza, sexo, religión, opinión o cualquier otra condición o circunstancia personal o social.' : ''),
-      explicacion: i === 1 ? 'Recordar los 4 valores superiores (LIJP: Libertad, Igualdad, Justicia, Pluralismo político). Ojo en test: la soberanía reside en el PUEBLO español, no en las Cortes.' : '',
-      imagen_url: '',
-      estado: i <= 3 ? 'dominado' : (i <= 10 ? 'resumido' : (i <= 18 ? 'leido' : 'sin_tocar')),
-      vueltas: i <= 3 ? 2 : (i <= 10 ? 1 : 0),
-      ultimo_repaso: i <= 10 ? new Date().toISOString() : null
-    });
-  }
-  const l39Arts = [];
-  for (let i = 1; i <= 4; i++) {
-    l39Arts.push({
-      id: uuid(), ley_id: l2.id, numero: String(i), numero_orden: i,
-      ubicacion: 'Título Preliminar · Disposiciones generales',
-      titulo_articulo: i === 1 ? 'Objeto de la Ley' : '',
-      texto_oficial: i === 1 ? '1. La presente Ley tiene por objeto regular los requisitos de validez y eficacia de los actos administrativos, el procedimiento administrativo común a todas las Administraciones Públicas...' : '',
-      explicacion: i === 1 ? 'Define el objeto de la LPAC y los principios de buena regulación.' : '',
-      imagen_url: '', estado: i === 1 ? 'resumido' : 'sin_tocar', vueltas: i === 1 ? 1 : 0, ultimo_repaso: null
-    });
-  }
-  db.articulos.push(...ceArts, ...l39Arts);
-
-  const s1 = { id: uuid(), oposicion_id: o1.id, bloque: 'Constitucional', tema_num: '1', titulo: 'Derechos y deberes fundamentales', esquema_url: '', estado_manual: 'sin_tocar', orden: 1 };
-  const s2 = { id: uuid(), oposicion_id: o1.id, bloque: 'Constitucional', tema_num: '1', titulo: 'La Corona: atribuciones y competencias', esquema_url: '', estado_manual: 'leido', orden: 2 };
-  const s3 = { id: uuid(), oposicion_id: o1.id, bloque: 'Constitucional', tema_num: '2', titulo: 'El Poder Judicial y el Tribunal Constitucional', esquema_url: '', estado_manual: 'sin_tocar', orden: 3 };
-  const s4 = { id: uuid(), oposicion_id: o1.id, bloque: 'Administrativo', tema_num: '4', titulo: 'El Procedimiento Administrativo Común (Ley 39/2015)', esquema_url: '', estado_manual: 'sin_tocar', orden: 4 };
-  const s5 = { id: uuid(), oposicion_id: o2.id, bloque: 'Constitucional', tema_num: '1', titulo: 'Derechos y deberes fundamentales', esquema_url: '', estado_manual: 'sin_tocar', orden: 1 };
-  const s6 = { id: uuid(), oposicion_id: o2.id, bloque: 'Administrativo', tema_num: '4', titulo: 'LPAC: disposiciones generales y procedimiento', esquema_url: '', estado_manual: 'sin_tocar', orden: 2 };
-  db.temario_subtemas.push(s1, s2, s3, s4, s5, s6);
-
-  // Vigilancia Aduanera: CE 1-55 + Ley 39/2015 1-4
-  ceArts.forEach(a => db.subtema_articulos.push({ id: uuid(), subtema_id: s1.id, articulo_id: a.id }));
-  l39Arts.forEach(a => db.subtema_articulos.push({ id: uuid(), subtema_id: s1.id, articulo_id: a.id }));
-  // Auxiliar CM: SOLO CE 1-50
-  ceArts.slice(0, 50).forEach(a => db.subtema_articulos.push({ id: uuid(), subtema_id: s5.id, articulo_id: a.id }));
-  // Tema 4 Administrativo: Ley 39/2015 1-4
-  l39Arts.forEach(a => db.subtema_articulos.push({ id: uuid(), subtema_id: s4.id, articulo_id: a.id }));
-
-  // Vinculación bidireccional CE Art 1 <-> Ley 39/2015 Art 1
-  db.articulo_vinculos.push({ id: uuid(), articulo_origen_id: ceArts[0].id, articulo_destino_id: l39Arts[0].id, nota: '' });
-
-  // Pregunta test ejemplo
-  db.preguntas_test.push({
-    id: uuid(), articulo_id: ceArts[0].id, subtema_id: s1.id,
-    enunciado: 'Según el artículo 1.1 de la Constitución Española, ¿cuál NO es un valor superior del ordenamiento jurídico?',
-    opcion_a: 'La libertad', opcion_b: 'La solidaridad', opcion_c: 'La igualdad', opcion_d: 'El pluralismo político',
-    correcta: 'B', explicacion_fallo: 'Los valores superiores son libertad, justicia, igualdad y pluralismo político (art. 1.1 CE).', aciertos: 0, fallos: 0
-  });
-
-  // Sinónimos comparador
-  db.sinonimos_comparador.push(
-    { id: uuid(), terminos: 'ley 39/2015, lpac, procedimiento administrativo comun' },
-    { id: uuid(), terminos: 'constitucion espanola, ce, carta magna' }
-  );
-}
-
-async function seedSupabaseSampleData() {
-  try {
-    showToast('Cargando datos de ejemplo en tu base de datos...', 'info');
-    const { opo1, opo2 } = buildSampleDataPayload();
-    const [o1, o2] = await dbInsert('oposiciones', [opo1, opo2]);
-
-    const [l1, l2] = await dbInsert('leyes', [
-      { codigo_boe: 'BOE-A-1978-31229', nombre: 'Constitución Española de 1978', nombre_corto: 'Constitución Española', url_boe: 'https://www.boe.es/buscar/act.php?id=BOE-A-1978-31229' },
-      { codigo_boe: 'BOE-A-2015-10565', nombre: 'Ley 39/2015, del Procedimiento Administrativo Común', nombre_corto: 'Ley 39/2015', url_boe: 'https://www.boe.es/buscar/act.php?id=BOE-A-2015-10565' }
-    ]);
-
-    const ceRows = [];
-    for (let i = 1; i <= 55; i++) {
-      ceRows.push({
-        ley_id: l1.id, numero: String(i), numero_orden: i,
-        ubicacion: i <= 9 ? 'Título Preliminar' : 'Título I · De los derechos y deberes fundamentales',
-        titulo_articulo: i === 1 ? 'Estado social y democrático de Derecho' : '',
-        texto_oficial: i === 1 ? '1. España se constituye en un Estado social y democrático de Derecho, que propugna como valores superiores de su ordenamiento jurídico la libertad, la justicia, la igualdad y el pluralismo político.\n\n2. La soberanía nacional reside en el pueblo español, del que emanan los poderes del Estado.\n\n3. La forma política del Estado español es la Monarquía parlamentaria.' : '',
-        explicacion: i === 1 ? 'Recordar los 4 valores superiores: libertad, justicia, igualdad y pluralismo político.' : '',
-        estado: i <= 3 ? 'dominado' : (i <= 10 ? 'resumido' : 'sin_tocar'),
-        vueltas: i <= 3 ? 2 : 0
-      });
-    }
-    const l39Rows = [];
-    for (let i = 1; i <= 4; i++) {
-      l39Rows.push({
-        ley_id: l2.id, numero: String(i), numero_orden: i,
-        ubicacion: 'Título Preliminar · Disposiciones generales',
-        titulo_articulo: i === 1 ? 'Objeto de la Ley' : '',
-        texto_oficial: i === 1 ? '1. La presente Ley tiene por objeto regular los requisitos de validez y eficacia de los actos administrativos y el procedimiento administrativo común a todas las Administraciones Públicas.' : '',
-        estado: i === 1 ? 'resumido' : 'sin_tocar', vueltas: i === 1 ? 1 : 0
-      });
-    }
-    const ceArts = await dbInsert('articulos', ceRows);
-    const l39Arts = await dbInsert('articulos', l39Rows);
-
-    const [s1, s2, s3, s4, s5, s6] = await dbInsert('temario_subtemas', [
-      { oposicion_id: o1.id, bloque: 'Constitucional', tema_num: '1', titulo: 'Derechos y deberes fundamentales', orden: 1 },
-      { oposicion_id: o1.id, bloque: 'Constitucional', tema_num: '2', titulo: 'El Poder Judicial y el Tribunal Constitucional', orden: 2 },
-      { oposicion_id: o1.id, bloque: 'Administrativo', tema_num: '4', titulo: 'El Procedimiento Administrativo Común (Ley 39/2015)', orden: 3 },
-      { oposicion_id: o2.id, bloque: 'Constitucional', tema_num: '1', titulo: 'Derechos y deberes fundamentales', orden: 1 },
-      { oposicion_id: o2.id, bloque: 'Administrativo', tema_num: '4', titulo: 'LPAC: disposiciones generales', orden: 2 },
-      { oposicion_id: o2.id, bloque: 'Constitucional', tema_num: '2', titulo: 'La Corona y las Cortes Generales', orden: 3 }
-    ]);
-
-    const saRows = [
-      ...ceArts.map(a => ({ subtema_id: s1.id, articulo_id: a.id })),
-      ...l39Arts.map(a => ({ subtema_id: s1.id, articulo_id: a.id })),
-      ...ceArts.slice(0, 50).map(a => ({ subtema_id: s4.id, articulo_id: a.id })),
-      ...l39Arts.map(a => ({ subtema_id: s3.id, articulo_id: a.id }))
-    ];
-    await dbInsert('subtema_articulos', saRows);
-    await dbInsert('articulo_vinculos', [{ articulo_origen_id: ceArts[0].id, articulo_destino_id: l39Arts[0].id }]);
-    await dbInsert('sinonimos_comparador', [
-      { terminos: 'ley 39/2015, lpac, procedimiento administrativo comun' },
-      { terminos: 'constitucion espanola, ce, carta magna' }
-    ]);
-
-    showToast('Datos de ejemplo cargados correctamente', 'success');
-    render();
-  } catch (e) {
-    console.error(e);
-  }
-}
-
-// ============================================================================
+// =========================================================================
 // CÁLCULO DE ESTADOS Y PROGRESO
-// ============================================================================
+// =========================================================================
 function getSubtemaArticles(subtemaId) {
   const ids = new Set(db.subtema_articulos.filter(sa => sa.subtema_id === subtemaId).map(sa => sa.articulo_id));
   return db.articulos.filter(a => ids.has(a.id)).sort((a, b) => (a.numero_orden - b.numero_orden) || a.numero.localeCompare(b.numero));
@@ -731,121 +623,9 @@ function computeOposicionProgress(opoId) {
   return { pct: Math.round((score / subs.length) * 100), totalSubs: subs.length };
 }
 
-// ============================================================================
-// INICIALIZACIÓN Y AUTENTICACIÓN
-// ============================================================================
-async function initApp() {
-  initTheme();
-  const { url, key } = getSupabaseCreds();
-
-  if (url && key) {
-    try {
-      sb = window.supabase.createClient(url, key);
-      const { data: { session } } = await sb.auth.getSession();
-      if (session) {
-        currentUser = session.user;
-        await startAppShell();
-        return;
-      }
-      showAuthScreen('login');
-    } catch (e) {
-      showAuthScreen('config');
-    }
-  } else {
-    showAuthScreen('config');
-  }
-}
-
-function showAuthScreen(mode) {
-  document.getElementById('app-shell').classList.add('hidden');
-  document.getElementById('auth-screen').classList.remove('hidden');
-  document.getElementById('auth-config-box').classList.toggle('hidden', mode !== 'config');
-  document.getElementById('auth-login-box').classList.toggle('hidden', mode !== 'login');
-  if (mode === 'config') {
-    const { url, key } = getSupabaseCreds();
-    document.getElementById('cfg-sb-url').value = url;
-    document.getElementById('cfg-sb-key').value = key;
-  }
-}
-
-function showSupabaseConfigForm() {
-  showAuthScreen('config');
-}
-
-function saveSupabaseConfig() {
-  const url = document.getElementById('cfg-sb-url').value.trim();
-  const key = document.getElementById('cfg-sb-key').value.trim();
-  if (!url.startsWith('http') || !key) {
-    showToast('Introduce una Project URL y una Publishable/Anon Key válidas', 'warn');
-    return;
-  }
-  localStorage.setItem('opo_sb_url', url);
-  localStorage.setItem('opo_sb_key', key);
-  sb = window.supabase.createClient(url, key);
-  showToast('Conexión guardada', 'success');
-  showAuthScreen('login');
-}
-
-async function handleLogin(e) {
-  e.preventDefault();
-  const email = document.getElementById('login-email').value.trim();
-  const password = document.getElementById('login-password').value;
-  const errBox = document.getElementById('login-error');
-  const btn = document.getElementById('login-submit-btn');
-  errBox.classList.add('hidden');
-  btn.disabled = true;
-  btn.textContent = 'Entrando...';
-
-  try {
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) {
-      errBox.textContent = 'Credenciales incorrectas o error de conexión: ' + error.message;
-      errBox.classList.remove('hidden');
-    } else {
-      isDemoMode = false;
-      currentUser = data.user;
-      await startAppShell();
-    }
-  } catch (err) {
-    errBox.textContent = 'No se pudo conectar con Supabase.';
-    errBox.classList.remove('hidden');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Iniciar sesión';
-  }
-}
-
-async function enterDemoMode() {
-  isDemoMode = true;
-  await startAppShell();
-}
-
-function exitDemoToConnect() {
-  isDemoMode = false;
-  const { url, key } = getSupabaseCreds();
-  showAuthScreen(url && key ? 'login' : 'config');
-}
-
-async function logout() {
-  closeModal();
-  if (!isDemoMode && sb) await sb.auth.signOut();
-  isDemoMode = false;
-  currentUser = null;
-  const { url, key } = getSupabaseCreds();
-  showAuthScreen(url && key ? 'login' : 'config');
-}
-
-async function startAppShell() {
-  document.getElementById('auth-screen').classList.add('hidden');
-  document.getElementById('app-shell').classList.remove('hidden');
-  document.getElementById('demo-banner').classList.toggle('hidden', !isDemoMode);
-  await loadAllData();
-  navigate('oposiciones');
-}
-
-// ============================================================================
-// NAVEGACIÓN PRINCIPAL
-// ============================================================================
+// =========================================================================
+// NAVEGACIÓN
+// =========================================================================
 function navigate(view, params = {}) {
   ui.view = view;
   if (params.opoId !== undefined) ui.currentOpoId = params.opoId;
@@ -855,7 +635,6 @@ function navigate(view, params = {}) {
   if (params.navContext !== undefined) ui.articleNavContext = params.navContext;
   if (params.returnView !== undefined) ui.articleReturnView = params.returnView;
 
-  // Actualizar pestañas activas en barra superior
   document.querySelectorAll('.nav-btn').forEach(btn => {
     const target = btn.dataset.nav;
     const active = (target === view) ||
@@ -883,33 +662,20 @@ function render() {
   }
 }
 
-// ============================================================================
-// VISTA 1: PARRILLA DE OPOSICIONES
-// ============================================================================
+// =========================================================================
+// VISTA 1: PARRILLA PRINCIPAL
+// =========================================================================
 function renderOposicionesGrid(container) {
   const tags = ['Todas', 'Investigando', 'Objetivo', 'En pausa', 'Descartada'];
   const list = db.oposiciones
     .filter(o => ui.filterTag === 'Todas' || (o.estado_etiqueta || 'Investigando') === ui.filterTag)
     .sort((a, b) => (a.orden || 0) - (b.orden || 0));
 
-  const emptySupabaseBanner = (!isDemoMode && db.oposiciones.length === 0) ? `
-    <div class="mb-6 p-5 rounded-3xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-      <div>
-        <h3 class="font-bold text-blue-900 dark:text-blue-100">¡Tu base de datos está lista y vacía!</h3>
-        <p class="text-sm text-blue-700 dark:text-blue-300 mt-0.5">Puedes empezar añadiendo tu primera oposición o cargar un ejemplo con Vigilancia Aduanera, Auxiliar CM y la Constitución (Arts. 1-55).</p>
-      </div>
-      <button onclick="seedSupabaseSampleData()" class="px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shrink-0 shadow-sm">
-        Cargar datos de ejemplo en mi base de datos
-      </button>
-    </div>
-  ` : '';
-
   container.innerHTML = `
-    ${emptySupabaseBanner}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
       <div>
         <h1 class="text-2xl font-bold tracking-tight">Mis Oposiciones</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400">Investiga convocatorias y controla tu avance real por artículos</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Organiza convocatorias, temarios y progreso por artículos</p>
       </div>
       <div class="flex flex-wrap gap-1.5">
         ${tags.map(t => `
@@ -937,7 +703,7 @@ function renderOposicionesGrid(container) {
                 <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${tagClass}">${esc(o.estado_etiqueta || 'Investigando')}</span>
               </div>
               <h2 class="font-bold text-lg leading-snug group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">${esc(o.nombre)}</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${esc(o.administracion || 'Sin administración')} ${o.grupo ? '· Grupo ' + esc(o.grupo) : ''}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${esc(o.administracion || 'Sin administración')}${o.grupo ? ' · Grupo ' + esc(o.grupo) : ''}</p>
               <div class="mt-3 flex flex-wrap gap-1.5 text-[11px]">
                 ${o.plazas ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-medium">Plazas: ${esc(o.plazas)}</span>` : ''}
                 ${o.estado_convocatoria ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${esc(o.estado_convocatoria)}</span>` : ''}
@@ -956,7 +722,6 @@ function renderOposicionesGrid(container) {
         `;
       }).join('')}
 
-      <!-- Tarjeta + Añadir oposición -->
       <button onclick="openOposicionModal()" class="min-h-[210px] rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50/40 dark:hover:bg-blue-950/20 flex flex-col items-center justify-center gap-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 transition p-6">
         <span class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-2xl font-light">+</span>
         <span class="font-semibold text-sm">Añadir oposición</span>
@@ -965,7 +730,6 @@ function renderOposicionesGrid(container) {
   `;
 }
 
-// Modal Crear / Editar Oposición (con pestaña Datos + pestaña Importar temario)
 function openOposicionModal(opoId = null) {
   const o = opoId ? db.oposiciones.find(x => x.id === opoId) : {};
   const isEdit = Boolean(opoId);
@@ -973,7 +737,7 @@ function openOposicionModal(opoId = null) {
   openModal(isEdit ? 'Editar oposición' : 'Nueva oposición', `
     <div class="flex gap-2 mb-4 border-b border-slate-200 dark:border-slate-800 pb-2">
       <button type="button" id="tab-opo-datos" onclick="switchOpoTab('datos')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-blue-600">Datos</button>
-      ${!isEdit ? `<button type="button" id="tab-opo-import" onclick="switchOpoTab('import')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Importar temario (opcional)</button>` : ''}
+      ${!isEdit ? `<button type="button" id="tab-opo-import" onclick="switchOpoTab('import')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Temario (opcional)</button>` : ''}
     </div>
 
     <form id="opo-form" onsubmit="saveOposicionForm(event, '${opoId || ''}')" class="space-y-4">
@@ -996,7 +760,7 @@ function openOposicionModal(opoId = null) {
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-semibold mb-1">Administración</label>
-            <input name="administracion" value="${esc(o.administracion || '')}" placeholder="Ej. AEAT, Comunidad de Madrid..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input name="administracion" value="${esc(o.administracion || '')}" placeholder="Texto libre..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Grupo</label>
@@ -1004,17 +768,17 @@ function openOposicionModal(opoId = null) {
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Plazas</label>
-            <input name="plazas" value="${esc(o.plazas || '')}" placeholder="Ej. 11" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input name="plazas" value="${esc(o.plazas || '')}" placeholder="Nº plazas" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold mb-1">Estado (convocatoria)</label>
-            <input name="estado_convocatoria" value="${esc(o.estado_convocatoria || '')}" placeholder="Ej. Inscripción abierta, Cerrada..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <label class="block text-xs font-semibold mb-1">Estado (texto libre)</label>
+            <input name="estado_convocatoria" value="${esc(o.estado_convocatoria || '')}" placeholder="Inscripción abierta, cerrada..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold mb-1">Etiqueta personal</label>
+            <label class="block text-xs font-semibold mb-1">Etiqueta de estado</label>
             <select name="estado_etiqueta" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
               ${['Investigando', 'Objetivo', 'En pausa', 'Descartada'].map(t => `<option value="${t}" ${(o.estado_etiqueta || 'Investigando') === t ? 'selected' : ''}>${t}</option>`).join('')}
             </select>
@@ -1024,21 +788,21 @@ function openOposicionModal(opoId = null) {
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-semibold mb-1">Salario medio</label>
-            <input name="salario" value="${esc(o.salario || '')}" placeholder="Ej. 32.000 €" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input name="salario" value="${esc(o.salario || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Últimas fechas examen</label>
-            <input name="ultimas_fechas" value="${esc(o.ultimas_fechas || '')}" placeholder="Ej. Nov 2024" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input name="ultimas_fechas" value="${esc(o.ultimas_fechas || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Fecha prevista</label>
-            <input name="fecha_prevista" value="${esc(o.fecha_prevista || '')}" placeholder="Ej. Finales 2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input name="fecha_prevista" value="${esc(o.fecha_prevista || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
         </div>
 
         <div>
           <label class="block text-xs font-semibold mb-1">Sistema y pruebas</label>
-          <input name="sistema_pruebas" value="${esc(o.sistema_pruebas || '')}" placeholder="Oposición libre · Test + Práctico..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          <input name="sistema_pruebas" value="${esc(o.sistema_pruebas || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1048,11 +812,11 @@ function openOposicionModal(opoId = null) {
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">BOE convocatoria</label>
-            <input name="boe_url" type="url" value="${esc(o.boe_url || '')}" placeholder="https://www.boe.es/..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input name="boe_url" type="url" value="${esc(o.boe_url || '')}" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Carpeta documentos</label>
-            <input name="carpeta_url" type="url" value="${esc(o.carpeta_url || '')}" placeholder="Enlace Drive / iCloud" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input name="carpeta_url" type="url" value="${esc(o.carpeta_url || '')}" placeholder="Drive / iCloud..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
         </div>
 
@@ -1065,15 +829,15 @@ function openOposicionModal(opoId = null) {
       ${!isEdit ? `
       <div id="opo-pane-import" class="hidden space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-xs text-slate-500">Pega 3 columnas desde Excel/Sheets (<strong>Bloque</strong>, <strong>#</strong>, <strong>Título</strong>) o sube un archivo.</p>
+          <p class="text-xs text-slate-500">Pega 3 columnas (<strong>Bloque</strong>, <strong>#</strong>, <strong>Título</strong>) o sube un archivo Excel/CSV.</p>
           <button type="button" onclick="downloadExcelTemplate()" class="text-xs font-semibold text-blue-600 dark:text-blue-400 underline">Descargar plantilla Excel</button>
         </div>
         <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelFileToTextarea(event, 'opo-import-text')" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-slate-100 dark:file:bg-slate-800 file:font-semibold" />
-        <textarea id="opo-import-text" rows="7" placeholder="Constitucional&#9;1&#9;La Constitución Española de 1978&#10;Constitucional&#9;1&#9;Derechos y deberes fundamentales" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
+        <textarea id="opo-import-text" rows="7" placeholder="Bloque 1&#9;1&#9;Título del primer subtema" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
       </div>` : ''}
 
       <div class="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
-        ${isEdit ? `<button type="button" onclick="confirmDeleteOposicion('${opoId}')" class="text-xs font-semibold text-rose-600 hover:underline">Eliminar oposición</button>` : '<span></span>'}
+        ${isEdit ? `<button type="button" onclick="confirmDeleteOposicion('${opoId}')" class="text-xs font-semibold text-rose-600 hover:underline">Eliminar</button>` : '<span></span>'}
         <div class="flex gap-2">
           <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
           <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Guardar</button>
@@ -1092,19 +856,16 @@ function switchOpoTab(tab) {
 
 async function saveOposicionForm(e, opoId) {
   e.preventDefault();
-  const fd = new FormData(e.target);
-  const payload = Object.fromEntries(fd.entries());
+  const payload = Object.fromEntries(new FormData(e.target).entries());
   try {
     if (opoId) {
       await dbUpdate('oposiciones', opoId, payload);
-      showToast('Oposición actualizada', 'success');
+      showToast('Actualizado correctamente', 'success');
     } else {
       payload.orden = db.oposiciones.length + 1;
       const [created] = await dbInsert('oposiciones', payload);
       const rawImport = document.getElementById('opo-import-text')?.value || '';
-      if (rawImport.trim()) {
-        await importSubtemasFromText(created.id, rawImport);
-      }
+      if (rawImport.trim()) await importSubtemasFromText(created.id, rawImport);
       showToast('Oposición creada', 'success');
     }
     closeModal();
@@ -1113,23 +874,23 @@ async function saveOposicionForm(e, opoId) {
 }
 
 function confirmDeleteOposicion(opoId) {
-  confirmDialog('Eliminar oposición', 'Se borrará esta oposición y su temario (tus leyes y artículos en la Biblioteca Central NO se borrarán).', async () => {
+  confirmDialog('Eliminar oposición', 'Se borrará esta oposición y su temario. Tus leyes y artículos en la Biblioteca Central permanecerán intactos.', async () => {
     await dbDelete('oposiciones', opoId);
     showToast('Oposición eliminada', 'info');
     navigate('oposiciones');
   });
 }
 
-// ============================================================================
-// IMPORTACIÓN / PLANTILLA EXCEL
-// ============================================================================
+// =========================================================================
+// EXCEL / IMPORTACIÓN DE TEMARIO
+// =========================================================================
 function downloadExcelTemplate() {
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet([
     ['Bloque', '#', 'Título de subtema'],
-    ['Constitucional', '1', 'La Constitución Española de 1978: características y principios'],
-    ['Constitucional', '1', 'Derechos y deberes fundamentales'],
-    ['Constitucional', '2', 'El Poder Judicial']
+    ['Bloque I', '1', 'Primer subtema'],
+    ['Bloque I', '1', 'Segundo subtema'],
+    ['Bloque I', '2', 'Tema siguiente']
   ]);
   XLSX.utils.book_append_sheet(wb, ws, 'Temario');
   XLSX.writeFile(wb, 'plantilla_temario.xlsx');
@@ -1144,10 +905,10 @@ function handleExcelFileToTextarea(e, textareaId) {
       const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
       const lines = rows
-        .filter(r => r && r.length >= 2 && String(r[0] || '').toLowerCase() !== 'bloque')
+        .filter(r => r && r.length >= 2 && norm(r[0]) !== 'bloque')
         .map(r => `${r[0] || 'General'}\t${r[1] || '1'}\t${r[2] || r[1] || ''}`);
       document.getElementById(textareaId).value = lines.join('\n');
-      showToast(`${lines.length} filas leídas del archivo`, 'success');
+      showToast(`${lines.length} filas leídas`, 'success');
     } catch (err) {
       showToast('No se pudo leer el archivo Excel/CSV', 'error');
     }
@@ -1181,9 +942,9 @@ async function importSubtemasFromText(opoId, rawText) {
   }
 }
 
-// ============================================================================
-// VISTA 2: FICHA DE OPOSICIÓN Y TEMARIO
-// ============================================================================
+// =========================================================================
+// VISTA 2: DETALLE DE OPOSICIÓN Y TEMARIO
+// =========================================================================
 function renderOposicionDetail(container) {
   const o = db.oposiciones.find(x => x.id === ui.currentOpoId);
   if (!o) { navigate('oposiciones'); return; }
@@ -1192,8 +953,9 @@ function renderOposicionDetail(container) {
     .filter(s => s.oposicion_id === o.id)
     .sort((a, b) => (a.orden || 0) - (b.orden || 0));
 
-  // BUSCADOR CORREGIDO: solo busca en tema_num y titulo (NUNCA en leyes/artículos)
-  // Si el usuario escribe solo dígitos (ej. "4"), coincidencia EXACTA con tema_num === "4"
+  // BÚSQUEDA ESTRICTA:
+  // - Solo dígitos -> coincidencia EXACTA con tema_num
+  // - Texto -> solo tema_num y titulo (nunca leyes/artículos/notas)
   const rawQ = ui.temarioSearch.trim();
   const isPureDigits = /^\d+$/.test(rawQ);
   const normQ = norm(rawQ);
@@ -1203,7 +965,6 @@ function renderOposicionDetail(container) {
     return norm(s.titulo).includes(normQ) || norm(s.tema_num).includes(normQ);
   }) : allSubs;
 
-  // Agrupar por bloques respetando orden de aparición
   const bloquesMap = new Map();
   filteredSubs.forEach(s => {
     const b = s.bloque || 'General';
@@ -1211,16 +972,16 @@ function renderOposicionDetail(container) {
     bloquesMap.get(b).push(s);
   });
 
-  const prog = computeOposicionProgress(o.id);
+  const tagClass = TAG_COLORS[o.estado_etiqueta] || TAG_COLORS['Investigando'];
 
   container.innerHTML = `
     <div class="mb-4">
       <button onclick="navigate('oposiciones')" class="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1">
-        ← Volver a Oposiciones
+        ← Volver a Inicio
       </button>
     </div>
 
-    <!-- Cabecera de la ficha -->
+    <!-- Tarjeta cabecera -->
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xs mb-5">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="flex items-start gap-4">
@@ -1230,13 +991,11 @@ function renderOposicionDetail(container) {
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <h1 class="text-xl sm:text-2xl font-bold tracking-tight">${esc(o.nombre)}</h1>
-              ${o.grupo ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-900 text-white dark:bg-slate-700">${esc(o.grupo)}</span>` : ''}
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${tagClass}">${esc(o.estado_etiqueta || 'Investigando')}</span>
             </div>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              <span><strong>Administración:</strong> ${esc(o.administracion || '—')}</span>
-              <span>·</span>
-              <span><strong>Estado:</strong> ${esc(o.estado_convocatoria || '—')}</span>
-            </div>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+              ${esc(o.administracion || 'Sin administración')}${o.grupo ? ' · Grupo ' + esc(o.grupo) : ''}
+            </p>
           </div>
         </div>
 
@@ -1244,51 +1003,56 @@ function renderOposicionDetail(container) {
           ${o.plazas ? `<span class="px-3 py-1.5 rounded-xl bg-slate-900 text-white dark:bg-slate-800 text-xs font-bold">PLAZAS: ${esc(o.plazas)}</span>` : ''}
           ${o.web_url ? `<a href="${esc(o.web_url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold">WEB ↗</a>` : ''}
           ${o.boe_url ? `<a href="${esc(o.boe_url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold">BOE CONVOCATORIA ↗</a>` : ''}
+          ${o.estado_convocatoria ? `<span class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-900 text-xs font-semibold">ESTADO: ${esc(o.estado_convocatoria)}</span>` : ''}
           <button onclick="openOposicionModal('${o.id}')" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold">Editar</button>
+          <button onclick="confirmDeleteOposicion('${o.id}')" class="px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold">Borrar</button>
         </div>
       </div>
 
-      <!-- Franja resumen compacta -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
+      <!-- Resumen -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
         <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-          <div class="text-slate-400 font-medium">Últimas fechas</div>
-          <div class="font-semibold mt-0.5">${esc(o.ultimas_fechas || '—')}</div>
+          <div class="text-slate-400">Administración</div>
+          <div class="font-semibold mt-0.5">${esc(o.administracion || '—')}</div>
         </div>
         <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-          <div class="text-slate-400 font-medium">Fecha prevista</div>
-          <div class="font-semibold mt-0.5">${esc(o.fecha_prevista || '—')}</div>
+          <div class="text-slate-400">Grupo</div>
+          <div class="font-semibold mt-0.5">${esc(o.grupo || '—')}</div>
         </div>
         <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-          <div class="text-slate-400 font-medium">Salario medio</div>
+          <div class="text-slate-400">Salario medio</div>
           <div class="font-semibold mt-0.5">${esc(o.salario || '—')}</div>
         </div>
         <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-          <div class="text-slate-400 font-medium">Progreso global</div>
-          <div class="font-semibold mt-0.5">${prog.pct}% (${allSubs.length} subtemas)</div>
+          <div class="text-slate-400">Últimas fechas</div>
+          <div class="font-semibold mt-0.5">${esc(o.ultimas_fechas || '—')}</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+          <div class="text-slate-400">Fecha prevista</div>
+          <div class="font-semibold mt-0.5">${esc(o.fecha_prevista || '—')}</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+          <div class="text-slate-400">Sistema y pruebas</div>
+          <div class="font-semibold mt-0.5 truncate" title="${esc(o.sistema_pruebas || '')}">${esc(o.sistema_pruebas || '—')}</div>
         </div>
       </div>
-      ${(o.sistema_pruebas || o.notas) ? `
-        <div class="mt-3 text-xs text-slate-600 dark:text-slate-300 space-y-1">
-          ${o.sistema_pruebas ? `<div><strong>Pruebas:</strong> ${esc(o.sistema_pruebas)}</div>` : ''}
-          ${o.notas ? `<div><strong>Notas:</strong> ${esc(o.notas)}</div>` : ''}
-        </div>
-      ` : ''}
+      ${o.notas ? `<p class="mt-3 text-xs text-slate-600 dark:text-slate-300"><strong>Notas:</strong> ${esc(o.notas)}</p>` : ''}
 
-      <!-- Botón destacado Carpeta de documentos -->
+      <!-- Carpeta de documentos -->
       <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <button onclick="handleCarpetaClick('${o.id}')" class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-100 text-xs sm:text-sm font-semibold transition">
-          <span class="text-lg">📁</span>
-          <span>${o.carpeta_url ? 'Abrir carpeta de documentos (Drive / iCloud) ↗' : 'Configurar carpeta de documentos (Drive / iCloud)'}</span>
+          <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/></svg>
+          <span>${o.carpeta_url ? 'Carpeta de documentos ↗' : 'Configurar carpeta de documentos'}</span>
         </button>
-        ${o.carpeta_url ? `<button onclick="openCarpetaModal('${o.id}')" class="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 underline">Cambiar enlace</button>` : ''}
+        ${o.carpeta_url ? `<button onclick="openCarpetaModal('${o.id}')" class="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 underline">Editar enlace</button>` : ''}
       </div>
     </div>
 
-    <!-- Controles del Temario -->
+    <!-- Barra de búsqueda + Modo edición -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
       <div class="relative flex-1 max-w-md">
         <input id="temario-search-input" type="search" value="${esc(ui.temarioSearch)}"
-          oninput="ui.temarioSearch=this.value; renderOposicionDetail(document.getElementById('main-content')); document.getElementById('temario-search-input').focus();"
+          oninput="ui.temarioSearch=this.value; renderOposicionDetail(document.getElementById('main-content')); const el=document.getElementById('temario-search-input'); el.focus(); el.setSelectionRange(el.value.length, el.value.length);"
           placeholder="Buscar por nº de tema (ej. 4) o título..."
           class="w-full pl-9 pr-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
         <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/></svg>
@@ -1302,7 +1066,7 @@ function renderOposicionDetail(container) {
         </label>
         ${ui.editMode ? `
           <button onclick="openSubtemaModal('${o.id}')" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">+ Añadir subtema</button>
-          <button onclick="openImportTemarioModal('${o.id}')" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">Importar temario</button>
+          <button onclick="openImportTemarioModal('${o.id}')" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">Importar Excel / Pegar</button>
         ` : ''}
       </div>
     </div>
@@ -1310,18 +1074,21 @@ function renderOposicionDetail(container) {
     <!-- Acordeones por Bloques -->
     ${bloquesMap.size === 0 ? `
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-10 text-center text-sm text-slate-500">
-        ${rawQ ? 'No hay subtemas que coincidan con esa búsqueda.' : 'Aún no hay temario. Activa el <strong>Modo edición</strong> para añadir subtemas o importar un Excel.'}
+        ${rawQ ? 'No hay subtemas que coincidan con esa búsqueda.' : 'Aún no hay temario. Activa <strong>Modo edición</strong> para añadir subtemas o importar un Excel.'}
       </div>
     ` : Array.from(bloquesMap.entries()).map(([bloque, subs]) => {
       const isOpen = rawQ ? true : (ui.openBloques[o.id + ':' + bloque] !== false);
       const domCount = subs.filter(s => computeSubtemaStatus(s).estado === 'dominado').length;
+      // Alternar tono por cambio de tema_num
+      let lastTema = null;
+      let altToggle = false;
       return `
         <div class="mb-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-xs">
           <button onclick="toggleBloque('${esc(o.id + ':' + bloque)}')" class="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
             <div class="flex items-center gap-3">
               <span class="text-slate-400 transition-transform ${isOpen ? 'rotate-90' : ''}">▶</span>
               <span class="font-bold text-sm sm:text-base">${esc(bloque)}</span>
-              <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">${subs.length} subtemas</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">${subs.length}</span>
             </div>
             <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">${domCount}/${subs.length} dominados</span>
           </button>
@@ -1340,8 +1107,8 @@ function renderOposicionDetail(container) {
               </thead>
               <tbody class="divide-y divide-slate-200/60 dark:divide-slate-800 text-sm">
                 ${subs.map(s => {
-                  const numInt = parseInt(s.tema_num, 10);
-                  const rowTone = (isNaN(numInt) || numInt % 2 !== 0) ? 'tema-odd' : 'tema-even';
+                  if (s.tema_num !== lastTema) { altToggle = !altToggle; lastTema = s.tema_num; }
+                  const rowTone = altToggle ? 'tema-odd' : 'tema-even';
                   const st = computeSubtemaStatus(s);
                   const meta = STATE_META[st.estado] || STATE_META.sin_tocar;
                   const qCount = db.preguntas_test.filter(p => p.subtema_id === s.id).length;
@@ -1355,17 +1122,17 @@ function renderOposicionDetail(container) {
                             ${meta.label} <span class="opacity-75">(${st.done}/${st.total})</span>
                           </span>
                         ` : `
-                          <select onchange="updateSubtemaManualState('${s.id}', this.value)" class="px-2 py-1 rounded-full text-[11px] font-semibold border-0 cursor-pointer ${meta.badge}">
-                            ${Object.entries(STATE_META).map(([k, v]) => `<option value="${k}" ${st.estado === k ? 'selected' : ''}>${v.label}</option>`).join('')}
-                          </select>
+                          <button onclick="cycleSubtemaManualState('${s.id}')" title="Pulsa para cambiar estado" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer hover:opacity-80 ${meta.badge}">
+                            ${meta.label}
+                          </button>
                         `}
                       </td>
                       <td class="py-3 pr-5 pl-3 text-right align-middle whitespace-nowrap">
-                        <button onclick="navigate('estudiar', { subtemaId: '${s.id}' })" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold mr-1.5">
+                        <button onclick="ui.unlinkModeLeyId=null; navigate('estudiar', { subtemaId: '${s.id}' })" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold mr-1.5">
                           <span>Estudiar</span>
-                          ${st.total > 0 ? `<span class="px-1.5 py-0.2 rounded-md bg-white/20 text-[10px]">${st.total}</span>` : ''}
+                          ${st.total > 0 ? `<span class="px-1.5 rounded-md bg-white/20 text-[10px]">${st.total}</span>` : ''}
                         </button>
-                        <button onclick="openTestPreviewModal('${s.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold">
+                        <button onclick="openTestModal('${s.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold">
                           <span>Test</span>
                           ${qCount > 0 ? `<span class="text-[10px] text-blue-600 dark:text-blue-400">(${qCount})</span>` : ''}
                         </button>
@@ -1403,11 +1170,11 @@ function openCarpetaModal(opoId) {
   const o = db.oposiciones.find(x => x.id === opoId);
   openModal('Carpeta de documentos', `
     <form onsubmit="saveCarpetaUrl(event, '${opoId}')" class="space-y-4">
-      <p class="text-xs text-slate-500">Pega el enlace a tu carpeta de Google Drive, iCloud o OneDrive donde guardas instancias, justificantes y certificados.</p>
-      <input id="carpeta-url-input" type="url" value="${esc(o?.carpeta_url || '')}" placeholder="https://drive.google.com/drive/folders/..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+      <p class="text-xs text-slate-500">Pega el enlace a tu carpeta de Google Drive, iCloud o OneDrive.</p>
+      <input id="carpeta-url-input" type="url" value="${esc(o?.carpeta_url || '')}" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Guardar enlace</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Guardar</button>
       </div>
     </form>
   `, 'max-w-md');
@@ -1415,15 +1182,18 @@ function openCarpetaModal(opoId) {
 
 async function saveCarpetaUrl(e, opoId) {
   e.preventDefault();
-  const url = document.getElementById('carpeta-url-input').value.trim();
-  await dbUpdate('oposiciones', opoId, { carpeta_url: url });
+  await dbUpdate('oposiciones', opoId, { carpeta_url: document.getElementById('carpeta-url-input').value.trim() });
   closeModal();
-  showToast('Enlace de carpeta guardado', 'success');
+  showToast('Enlace guardado', 'success');
   render();
 }
 
-async function updateSubtemaManualState(subId, estado_manual) {
-  await dbUpdate('temario_subtemas', subId, { estado_manual });
+async function cycleSubtemaManualState(subId) {
+  const s = db.temario_subtemas.find(x => x.id === subId);
+  if (!s) return;
+  const idx = STATE_ORDER.indexOf(s.estado_manual || 'sin_tocar');
+  const next = STATE_ORDER[(idx + 1) % STATE_ORDER.length];
+  await dbUpdate('temario_subtemas', subId, { estado_manual: next });
   render();
 }
 
@@ -1434,7 +1204,7 @@ function openSubtemaModal(opoId, subId = null) {
       <div class="grid grid-cols-3 gap-3">
         <div class="col-span-2">
           <label class="block text-xs font-semibold mb-1">Bloque *</label>
-          <input name="bloque" required value="${esc(s.bloque || 'Constitucional')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          <input name="bloque" required value="${esc(s.bloque || '')}" placeholder="Ej. Bloque I" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-semibold mb-1">Nº Tema *</label>
@@ -1456,9 +1226,8 @@ function openSubtemaModal(opoId, subId = null) {
 async function saveSubtemaForm(e, opoId, subId) {
   e.preventDefault();
   const payload = Object.fromEntries(new FormData(e.target).entries());
-  if (subId) {
-    await dbUpdate('temario_subtemas', subId, payload);
-  } else {
+  if (subId) await dbUpdate('temario_subtemas', subId, payload);
+  else {
     payload.oposicion_id = opoId;
     payload.orden = db.temario_subtemas.filter(s => s.oposicion_id === opoId).length + 1;
     await dbInsert('temario_subtemas', payload);
@@ -1475,14 +1244,14 @@ function confirmDeleteSubtema(subId) {
 }
 
 function openImportTemarioModal(opoId) {
-  openModal('Importar temario', `
+  openModal('Importar Excel / Pegar temario', `
     <div class="space-y-3">
       <div class="flex justify-between items-center">
-        <p class="text-xs text-slate-500">Pega 3 columnas (<strong>Bloque</strong>, <strong>#</strong>, <strong>Título</strong>) o sube un Excel/CSV.</p>
+        <p class="text-xs text-slate-500">Pega 3 columnas (<strong>Bloque</strong>, <strong>#</strong>, <strong>Título</strong>) o sube un archivo.</p>
         <button onclick="downloadExcelTemplate()" class="text-xs font-semibold text-blue-600 underline">Plantilla Excel</button>
       </div>
       <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelFileToTextarea(event, 'modal-import-ta')" class="block w-full text-xs" />
-      <textarea id="modal-import-ta" rows="8" placeholder="Constitucional&#9;1&#9;Derechos fundamentales" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
+      <textarea id="modal-import-ta" rows="8" placeholder="Bloque I&#9;1&#9;Título del subtema" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
       <div class="flex justify-end gap-2">
         <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
         <button onclick="runModalImport('${opoId}')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Importar</button>
@@ -1492,64 +1261,29 @@ function openImportTemarioModal(opoId) {
 }
 
 async function runModalImport(opoId) {
-  const txt = document.getElementById('modal-import-ta').value;
-  await importSubtemasFromText(opoId, txt);
+  await importSubtemasFromText(opoId, document.getElementById('modal-import-ta').value);
   closeModal();
   render();
 }
 
-// Modal Test (preparado para Fase 4 con vista y alta rápida)
-function openTestPreviewModal(subtemaId) {
+function openTestModal(subtemaId) {
   const s = db.temario_subtemas.find(x => x.id === subtemaId);
   const qs = db.preguntas_test.filter(p => p.subtema_id === subtemaId);
   openModal(`Test · ${esc(s?.titulo || '')}`, `
     <div class="space-y-4">
-      <div class="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 text-xs text-blue-800 dark:text-blue-200">
-        <strong>Módulo de Tests (Fase 4):</strong> Aquí tienes <strong>${qs.length}</strong> pregunta(s) vinculada(s) a este subtema. Puedes ir añadiendo preguntas de prueba desde ahora.
+      <div class="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 text-xs text-blue-800 dark:text-blue-200 leading-relaxed">
+        <strong>Preparado para Fase 4 (Módulo de Tests):</strong> Actualmente hay <strong>${qs.length}</strong> pregunta(s) vinculada(s) a este subtema en la tabla <code>preguntas_test</code>.
       </div>
-      ${qs.length ? `
-        <div class="space-y-2 max-h-52 overflow-y-auto">
-          ${qs.map((q, i) => `
-            <div class="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs">
-              <div class="font-semibold">${i + 1}. ${esc(q.enunciado)}</div>
-              <div class="text-slate-500 mt-1">Correcta: <strong class="text-emerald-600">${esc(q.correcta)}</strong></div>
-            </div>
-          `).join('')}
-        </div>
-      ` : ''}
-      <form onsubmit="saveQuickTestQuestion(event, '${subtemaId}')" class="space-y-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
-        <div class="text-xs font-bold">+ Añadir pregunta rápida</div>
-        <input name="enunciado" required placeholder="Enunciado de la pregunta..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
-        <div class="grid grid-cols-2 gap-2">
-          <input name="opcion_a" required placeholder="Opción A" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
-          <input name="opcion_b" required placeholder="Opción B" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
-          <input name="opcion_c" required placeholder="Opción C" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
-          <input name="opcion_d" required placeholder="Opción D" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
-        </div>
-        <div class="flex items-center justify-between gap-2">
-          <select name="correcta" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold">
-            <option value="A">Correcta: A</option><option value="B">Correcta: B</option><option value="C">Correcta: C</option><option value="D">Correcta: D</option>
-          </select>
-          <button type="submit" class="px-4 py-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Guardar pregunta</button>
-        </div>
-      </form>
+      <div class="flex justify-end">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Entendido</button>
+      </div>
     </div>
-  `);
+  `, 'max-w-md');
 }
 
-async function saveQuickTestQuestion(e, subtemaId) {
-  e.preventDefault();
-  const payload = Object.fromEntries(new FormData(e.target).entries());
-  payload.subtema_id = subtemaId;
-  await dbInsert('preguntas_test', payload);
-  showToast('Pregunta guardada', 'success');
-  openTestPreviewModal(subtemaId);
-  render();
-}
-
-// ============================================================================
+// =========================================================================
 // VISTA 3: PANTALLA "ESTUDIAR" DEL SUBTEMA
-// ============================================================================
+// =========================================================================
 function renderEstudiarView(container) {
   const s = db.temario_subtemas.find(x => x.id === ui.currentSubtemaId);
   if (!s) { navigate('oposiciones'); return; }
@@ -1557,9 +1291,8 @@ function renderEstudiarView(container) {
 
   const linkedArts = getSubtemaArticles(s.id);
   const st = computeSubtemaStatus(s);
-  const navContext = linkedArts.map(a => a.id);
+  const meta = STATE_META[st.estado] || STATE_META.sin_tocar;
 
-  // Agrupar artículos vinculados por ley
   const byLey = new Map();
   linkedArts.forEach(a => {
     if (!byLey.has(a.ley_id)) byLey.set(a.ley_id, []);
@@ -1567,9 +1300,8 @@ function renderEstudiarView(container) {
   });
 
   container.innerHTML = `
-    <!-- Migas de pan -->
     <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mb-3">
-      <button onclick="navigate('oposiciones')" class="hover:underline">Oposiciones</button>
+      <button onclick="navigate('oposiciones')" class="hover:underline">Inicio</button>
       <span>›</span>
       <button onclick="navigate('oposicion', { opoId: '${o?.id || ''}' })" class="hover:underline">${esc(o?.nombre || '')}</button>
       <span>›</span>
@@ -1578,62 +1310,77 @@ function renderEstudiarView(container) {
 
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
       <div>
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight underline decoration-amber-400 decoration-4 underline-offset-4">${esc(s.titulo)}</h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
-          ${linkedArts.length ? `${st.done} de ${st.total} artículos dominados` : 'Aún no has asignado artículos a este subtema'}
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">${esc(s.titulo)}</h1>
+          <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${meta.badge}">${meta.label}</span>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+          ${linkedArts.length ? `${st.done} de ${st.total} artículos dominados` : 'Aún no hay artículos vinculados a este subtema'}
         </p>
       </div>
       <button onclick="openAddLeyArticulosModal('${s.id}')" class="px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-blue-600 hover:opacity-90 text-white text-xs sm:text-sm font-semibold shrink-0 shadow-sm">
-        + Añadir ley y artículos
+        + Añadir ley / artículos
       </button>
     </div>
 
-    <!-- Bloque superior verde suave: Esquema Resumen -->
+    <!-- Barra Esquema Resumen (verde suave) -->
     <div class="mb-6 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <span class="px-3 py-1 rounded-xl bg-emerald-200/80 dark:bg-emerald-900 text-emerald-950 dark:text-emerald-100 font-bold text-sm">Esquema Resumen</span>
         ${s.esquema_url
-          ? `<a href="${esc(s.esquema_url)}" target="_blank" rel="noopener" class="text-sm font-semibold text-emerald-800 dark:text-emerald-300 underline hover:opacity-80">Abrir PDF del esquema ↗</a>`
-          : `<span class="text-xs text-emerald-700/70 dark:text-emerald-300/70">Sin enlace a PDF todavía</span>`}
+          ? `<a href="${esc(s.esquema_url)}" target="_blank" rel="noopener" class="text-sm font-semibold text-emerald-800 dark:text-emerald-300 underline hover:opacity-80">Abrir PDF ↗</a>`
+          : `<span class="text-xs text-emerald-700/70 dark:text-emerald-300/70">Sin enlace configurado</span>`}
       </div>
       <button onclick="openEsquemaModal('${s.id}')" class="text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:underline">
-        ${s.esquema_url ? 'Editar enlace' : '+ Pegar enlace PDF'}
+        ${s.esquema_url ? 'Editar enlace' : '+ Añadir enlace PDF'}
       </button>
     </div>
 
-    <!-- Leyenda compacta de estados -->
+    <!-- Leyenda de estados -->
     <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 mb-5">
-      <span class="font-semibold">Estados:</span>
       ${Object.entries(STATE_META).map(([k, v]) => `
-        <span class="inline-flex items-center gap-1.5">
-          <span class="w-3 h-3 rounded border ${v.cell}"></span> ${v.label}
-        </span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded border ${v.cell}"></span> ${v.label}</span>
       `).join('')}
     </div>
 
-    <!-- Lista de leyes y parrilla de artículos -->
     ${byLey.size === 0 ? `
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-10 text-center">
-        <p class="text-sm text-slate-500 mb-4">Asigna una ley y un rango de artículos (por ejemplo <code>1-55</code>) para empezar a estudiar este subtema.</p>
-        <button onclick="openAddLeyArticulosModal('${s.id}')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">+ Añadir ley y artículos</button>
+        <p class="text-sm text-slate-500 mb-4">Añade una ley y sus artículos (por ejemplo <code>1-55</code> o <code>1, 14-29, 53</code>) para estudiar este subtema.</p>
+        <button onclick="openAddLeyArticulosModal('${s.id}')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">+ Añadir ley / artículos</button>
       </div>
     ` : Array.from(byLey.entries()).map(([leyId, arts]) => {
-      const ley = db.leyes.find(l => l.id === leyId) || { nombre: 'Ley desconocida' };
+      const ley = db.leyes.find(l => l.id === leyId) || { nombre: 'Ley' };
+      const isUnlinkMode = ui.unlinkModeLeyId === leyId;
       return `
         <div class="mb-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xs">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div class="flex flex-wrap items-center gap-3">
               <span class="px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-sm shadow-xs">${esc(ley.nombre_corto || ley.nombre)}</span>
               ${ley.url_boe ? `<a href="${esc(ley.url_boe)}" target="_blank" rel="noopener" class="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline">Link a la ley ↗</a>` : ''}
-              <button onclick="openAddLeyArticulosModal('${s.id}', '${leyId}')" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">Añadir + art</button>
+              <button onclick="openAddLeyArticulosModal('${s.id}', '${leyId}')" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">+ Añadir art.</button>
             </div>
-            <button onclick="confirmUnlinkLeyFromSubtema('${s.id}', '${leyId}')" class="text-[11px] text-slate-400 hover:text-rose-600">Quitar ley de este tema</button>
+            <div class="flex items-center gap-3">
+              <button onclick="ui.unlinkModeLeyId = (ui.unlinkModeLeyId === '${leyId}' ? null : '${leyId}'); render()" class="text-xs font-semibold ${isUnlinkMode ? 'text-rose-600' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}">
+                ${isUnlinkMode ? 'Terminar edición' : 'Editar / Desvincular'}
+              </button>
+              ${isUnlinkMode ? `<button onclick="confirmUnlinkLeyFromSubtema('${s.id}', '${leyId}')" class="text-xs font-semibold text-rose-600 underline">Quitar todos</button>` : ''}
+            </div>
           </div>
 
-          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2.5">Artículos (${arts.length}):</div>
+          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2.5">
+            Artículos (${arts.length})${isUnlinkMode ? ' — pulsa un número para desvincularlo de este subtema' : ''}:
+          </div>
           <div class="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-9 gap-2">
             ${arts.map(a => {
               const stClass = (STATE_META[a.estado] || STATE_META.sin_tocar).cell;
+              if (isUnlinkMode) {
+                return `
+                  <button onclick="unlinkSingleArticle('${s.id}', '${a.id}')"
+                    class="py-2 px-1 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-300 text-xs sm:text-sm font-semibold text-center transition">
+                    ${esc(a.numero)} ×
+                  </button>
+                `;
+              }
               return `
                 <button onclick="openArticleFromEstudiar('${a.id}', '${s.id}')"
                   class="py-2 px-1 rounded-xl border text-xs sm:text-sm font-semibold text-center transition hover:scale-105 ${stClass}"
@@ -1647,11 +1394,11 @@ function renderEstudiarView(container) {
       `;
     }).join('')}
   `;
-  ui.articleNavContext = navContext;
 }
 
 function openArticleFromEstudiar(articuloId, subtemaId) {
   const navContext = getSubtemaArticles(subtemaId).map(a => a.id);
+  editingOfficialText = false;
   navigate('articulo', { articuloId, navContext, returnView: 'estudiar' });
 }
 
@@ -1659,7 +1406,7 @@ function openEsquemaModal(subId) {
   const s = db.temario_subtemas.find(x => x.id === subId);
   openModal('Enlace al Esquema Resumen (PDF)', `
     <form onsubmit="saveEsquemaUrl(event, '${subId}')" class="space-y-4">
-      <input id="esquema-url-input" type="url" value="${esc(s?.esquema_url || '')}" placeholder="https://drive.google.com/file/d/..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+      <input id="esquema-url-input" type="url" value="${esc(s?.esquema_url || '')}" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
         <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Guardar</button>
@@ -1672,15 +1419,15 @@ async function saveEsquemaUrl(e, subId) {
   e.preventDefault();
   await dbUpdate('temario_subtemas', subId, { esquema_url: document.getElementById('esquema-url-input').value.trim() });
   closeModal();
-  showToast('Enlace del esquema guardado', 'success');
+  showToast('Enlace guardado', 'success');
   render();
 }
 
 function openAddLeyArticulosModal(subtemaId, preselectedLeyId = '') {
-  openModal('Añadir ley y artículos al subtema', `
+  openModal('Añadir ley y artículos', `
     <form onsubmit="saveAddLeyArticulos(event, '${subtemaId}')" class="space-y-4">
       <div>
-        <label class="block text-xs font-semibold mb-1">Selecciona una ley de tu biblioteca</label>
+        <label class="block text-xs font-semibold mb-1">Ley</label>
         <select id="add-art-ley-select" onchange="document.getElementById('new-ley-inline').classList.toggle('hidden', this.value !== '__new__')" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
           ${db.leyes.map(l => `<option value="${l.id}" ${l.id === preselectedLeyId ? 'selected' : ''}>${esc(l.nombre_corto || l.nombre)}</option>`).join('')}
           <option value="__new__" ${db.leyes.length === 0 ? 'selected' : ''}>+ Crear nueva ley ahora...</option>
@@ -1689,20 +1436,20 @@ function openAddLeyArticulosModal(subtemaId, preselectedLeyId = '') {
 
       <div id="new-ley-inline" class="${db.leyes.length === 0 ? '' : 'hidden'} p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 space-y-2.5 border border-slate-200 dark:border-slate-700">
         <div class="text-xs font-bold">Nueva ley</div>
-        <input id="new-ley-nombre" placeholder="Nombre completo (ej. Ley 40/2015...)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-        <input id="new-ley-corto" placeholder="Nombre corto (ej. Ley 40/2015)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        <input id="new-ley-nombre" placeholder="Nombre completo" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        <input id="new-ley-corto" placeholder="Nombre corto" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         <input id="new-ley-url" type="url" placeholder="URL del BOE (opcional)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
       </div>
 
       <div>
         <label class="block text-xs font-semibold mb-1">Rangos de artículos *</label>
         <input id="add-art-ranges" required placeholder="Ej. 1-55  o  1, 14-29, 53" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-        <p class="text-[11px] text-slate-400 mt-1">Si algún artículo no existe todavía en la Biblioteca Central, se creará automáticamente.</p>
+        <p class="text-[11px] text-slate-400 mt-1">Los artículos que no existan aún en tu biblioteca se crearán automáticamente.</p>
       </div>
 
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Vincular artículos</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Vincular</button>
       </div>
     </form>
   `, 'max-w-lg');
@@ -1726,7 +1473,6 @@ async function saveAddLeyArticulos(e, subtemaId) {
   const nums = parseRangeInput(document.getElementById('add-art-ranges').value);
   if (!nums.length) { showToast('Introduce al menos un artículo o rango válido', 'warn'); return; }
 
-  // 1. Crear en Biblioteca los artículos que no existan aún
   const existingMap = new Map(db.articulos.filter(a => a.ley_id === leyId).map(a => [a.numero, a]));
   const toCreate = nums.filter(n => !existingMap.has(n)).map(n => ({
     ley_id: leyId, numero: n, numero_orden: parseArticleOrder(n), estado: 'sin_tocar'
@@ -1736,7 +1482,6 @@ async function saveAddLeyArticulos(e, subtemaId) {
     createdArts.forEach(a => existingMap.set(a.numero, a));
   }
 
-  // 2. Vincular al subtema los que no estén ya vinculados
   const alreadyLinked = new Set(db.subtema_articulos.filter(sa => sa.subtema_id === subtemaId).map(sa => sa.articulo_id));
   const linksToCreate = nums
     .map(n => existingMap.get(n))
@@ -1747,27 +1492,33 @@ async function saveAddLeyArticulos(e, subtemaId) {
     await dbInsert('subtema_articulos', linksToCreate);
     showToast(`${linksToCreate.length} artículo(s) vinculado(s)`, 'success');
   } else {
-    showToast('Esos artículos ya estaban vinculados a este subtema', 'info');
+    showToast('Esos artículos ya estaban vinculados', 'info');
   }
   closeModal();
   render();
 }
 
+async function unlinkSingleArticle(subtemaId, articuloId) {
+  const row = db.subtema_articulos.find(sa => sa.subtema_id === subtemaId && sa.articulo_id === articuloId);
+  if (!row) return;
+  await dbDelete('subtema_articulos', row.id);
+  render();
+}
+
 function confirmUnlinkLeyFromSubtema(subtemaId, leyId) {
-  confirmDialog('Quitar artículos de este subtema', 'Se desvincularán los artículos de esta ley de este subtema (seguirán intactos en tu Biblioteca Central y en otras oposiciones).', async () => {
+  confirmDialog('Quitar artículos de este subtema', 'Se desvincularán todos los artículos de esta ley en este subtema (seguirán intactos en tu Biblioteca Central).', async () => {
     const leyArtIds = new Set(db.articulos.filter(a => a.ley_id === leyId).map(a => a.id));
     const toRemove = db.subtema_articulos.filter(sa => sa.subtema_id === subtemaId && leyArtIds.has(sa.articulo_id));
     for (const sa of toRemove) await dbDelete('subtema_articulos', sa.id);
-    showToast('Artículos desvinculados del subtema', 'info');
+    ui.unlinkModeLeyId = null;
+    showToast('Artículos desvinculados', 'info');
     render();
   });
 }
 
-// ============================================================================
+// =========================================================================
 // VISTA 4: FICHA DE ARTÍCULO (DOS COLUMNAS)
-// ============================================================================
-let editingOfficialText = false;
-
+// =========================================================================
 function renderArticuloView(container) {
   const a = db.articulos.find(x => x.id === ui.currentArticuloId);
   if (!a) { navigate('leyes'); return; }
@@ -1777,7 +1528,6 @@ function renderArticuloView(container) {
   const hasPrev = idx > 0;
   const hasNext = idx >= 0 && idx < ui.articleNavContext.length - 1;
 
-  // Vinculaciones bidireccionales
   const links = db.articulo_vinculos
     .filter(v => v.articulo_origen_id === a.id || v.articulo_destino_id === a.id)
     .map(v => {
@@ -1793,7 +1543,6 @@ function renderArticuloView(container) {
     : `navigate('estudiar', { subtemaId: '${ui.currentSubtemaId}' })`;
 
   container.innerHTML = `
-    <!-- Barra superior de navegación -->
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
       <button onclick="editingOfficialText=false; ${backAction}" class="text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">
         ← Volver
@@ -1804,8 +1553,13 @@ function renderArticuloView(container) {
       </div>
     </div>
 
-    <!-- Selector de estado global + vueltas -->
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3">
+    <!-- Breadcrumb pill -->
+    <div class="mb-4 px-4 py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-xs sm:text-sm font-semibold text-emerald-950 dark:text-emerald-100">
+      ${esc(ley.nombre_corto || ley.nombre)}${a.ubicacion ? ' - ' + esc(a.ubicacion) : ''}, artículo ${esc(a.numero)}
+    </div>
+
+    <!-- Selector de estado 1 clic -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3">
       <div class="flex flex-wrap items-center gap-1.5">
         ${Object.entries(STATE_META).map(([k, v]) => `
           <button onclick="setArticuloEstado('${a.id}', '${k}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
@@ -1817,53 +1571,54 @@ function renderArticuloView(container) {
         <button onclick="incrementVuelta('${a.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold">
           +1 vuelta (${a.vueltas || 0})
         </button>
-        <span class="text-slate-400 hidden sm:inline">
-          ${a.ultimo_repaso ? 'Último repaso: ' + new Date(a.ultimo_repaso).toLocaleDateString('es-ES') : 'Sin repasar'}
-        </span>
       </div>
     </div>
 
-    <!-- Banda verde suave de ubicación -->
-    <div class="mb-5 px-4 py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 flex flex-wrap items-center justify-between gap-2">
-      <div class="text-sm font-semibold text-emerald-950 dark:text-emerald-100">
-        ${esc(ley.nombre_corto || ley.nombre)}${a.ubicacion ? ' - ' + esc(a.ubicacion) : ''} · <strong>Artículo ${esc(a.numero)}</strong>${a.titulo_articulo ? ` (${esc(a.titulo_articulo)})` : ''}
-      </div>
-      <button onclick="openEditUbicacionModal('${a.id}')" class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline">Editar ubicación</button>
-    </div>
-
-    <!-- Diseño en DOS COLUMNAS -->
+    <!-- 2 columnas -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-      <!-- COLUMNA IZQUIERDA: Texto oficial + Vinculaciones -->
+      <!-- Izquierda -->
       <div class="space-y-6">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-xs">
           <div class="px-4 py-2.5 bg-amber-400 text-slate-950 flex items-center justify-between">
-            <span class="font-bold text-sm">Artículo ${esc(a.numero)}</span>
+            <span class="font-bold text-sm">Artículo ${esc(a.numero)}${a.titulo_articulo ? ' · ' + esc(a.titulo_articulo) : ''}</span>
             <button onclick="editingOfficialText=!editingOfficialText; render()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-950/10 hover:bg-slate-950/20">
-              ${editingOfficialText ? 'Cancelar' : 'Editar texto'}
+              ${editingOfficialText ? 'Cancelar' : 'Editar texto oficial'}
             </button>
           </div>
           <div class="p-5">
             ${editingOfficialText ? `
-              <textarea id="art-official-ta" rows="10" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm leading-relaxed">${esc(a.texto_oficial || '')}</textarea>
-              <div class="flex justify-end mt-3">
-                <button onclick="saveOfficialText('${a.id}')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Guardar texto oficial</button>
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Ubicación (Título / Capítulo)</label>
+                  <input id="art-ubic-inp" value="${esc(a.ubicacion || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Título del artículo (opcional)</label>
+                  <input id="art-title-inp" value="${esc(a.titulo_articulo || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Texto oficial</label>
+                  <textarea id="art-official-ta" rows="10" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm leading-relaxed">${esc(a.texto_oficial || '')}</textarea>
+                </div>
+                <div class="flex justify-end">
+                  <button onclick="saveOfficialFields('${a.id}')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Guardar cambios</button>
+                </div>
               </div>
             ` : `
               <div class="text-sm leading-relaxed whitespace-pre-line text-slate-800 dark:text-slate-200">
-                ${a.texto_oficial ? esc(a.texto_oficial) : '<span class="text-slate-400 italic">Sin texto oficial cargado todavía. Pulsa "Editar texto" o impórtalo desde la Biblioteca de Leyes.</span>'}
+                ${a.texto_oficial ? esc(a.texto_oficial) : '<span class="text-slate-400 italic">Sin texto oficial todavía. Pulsa "Editar texto oficial" para añadirlo.</span>'}
               </div>
             `}
           </div>
         </div>
 
-        <!-- Vinculaciones con otros artículos -->
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-xs">
           <div class="px-4 py-2.5 bg-amber-400 text-slate-950 flex items-center justify-between">
             <span class="font-bold text-sm">Vinculaciones con otros artículos</span>
-            <button onclick="openLinkArticuloModal('${a.id}')" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-950/10 hover:bg-slate-950/20">+ Vincular</button>
+            <button onclick="openLinkArticuloModal('${a.id}')" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-950/10 hover:bg-slate-950/20">+ Vincular artículo</button>
           </div>
           <div class="p-4 space-y-2">
-            ${links.length === 0 ? `<p class="text-xs text-slate-400 italic">No hay artículos vinculados todavía.</p>` : links.map(lk => `
+            ${links.length === 0 ? `<p class="text-xs text-slate-400 italic">No hay artículos vinculados.</p>` : links.map(lk => `
               <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
                 <button onclick="editingOfficialText=false; navigate('articulo', { articuloId: '${lk.otherArt.id}' })" class="text-left text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
                   ${esc(lk.otherLey?.nombre_corto || lk.otherLey?.nombre || 'Ley')} - Artículo ${esc(lk.otherArt.numero)}
@@ -1875,39 +1630,32 @@ function renderArticuloView(container) {
         </div>
       </div>
 
-      <!-- COLUMNA DERECHA: Explicación + Imagen / Esquema -->
+      <!-- Derecha -->
       <div class="space-y-6">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-xs">
           <div class="px-4 py-2.5 bg-amber-400 text-slate-950 flex items-center justify-between">
             <span class="font-bold text-sm">Explicación (con mis palabras)</span>
-            <span id="explicacion-save-badge" class="text-[11px] font-semibold opacity-80">Guardado</span>
+            <span id="explicacion-save-badge" class="text-[11px] font-semibold opacity-80">${a.updated_at ? 'Guardado ' + new Date(a.updated_at).toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' }) : ''}</span>
           </div>
           <div class="p-4">
-            <div class="flex gap-1.5 mb-2">
-              <button type="button" onclick="wrapSelection('**','**')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold" title="Negrita">B</button>
-              <button type="button" onclick="wrapSelection('• ','')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs" title="Lista">• Lista</button>
-              <button type="button" onclick="wrapSelection('⚠️ ','')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs" title="Trampa de test">⚠️ Ojo test</button>
-            </div>
-            <textarea id="art-explicacion-ta" rows="10"
+            <textarea id="art-explicacion-ta" rows="11"
               oninput="document.getElementById('explicacion-save-badge').textContent='Sin guardar...'"
-              onblur="saveExplicacion('${a.id}')"
-              placeholder="Escribe aquí tu resumen, trucos mnemotécnicos o trampas habituales de examen..."
+              placeholder="Explica el artículo con tus palabras, añade reglas mnemotécnicas o detalles de examen..."
               class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-sm leading-relaxed focus:ring-2 focus:ring-blue-500 outline-none">${esc(a.explicacion || '')}</textarea>
-            <div class="flex justify-end mt-2">
+            <div class="flex justify-end mt-2.5">
               <button onclick="saveExplicacion('${a.id}')" class="px-4 py-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Guardar explicación</button>
             </div>
           </div>
         </div>
 
-        <!-- Imagen / Esquema del artículo -->
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 shadow-xs space-y-3">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-sm">Imagen / Esquema del artículo</span>
+            <span class="font-bold text-sm">Imagen / Esquema de apoyo</span>
             ${a.imagen_url ? `<button onclick="clearArticuloImage('${a.id}')" class="text-xs text-rose-600 hover:underline">Quitar</button>` : ''}
           </div>
           ${a.imagen_url ? `
             <div class="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 cursor-zoom-in bg-slate-100 dark:bg-slate-800" onclick="openLightbox('${esc(a.imagen_url)}')">
-              <img src="${esc(a.imagen_url)}" alt="Esquema del artículo" class="w-full max-h-72 object-contain mx-auto" onerror="this.alt='No se pudo cargar la imagen'" />
+              <img src="${esc(a.imagen_url)}" alt="Esquema de apoyo" class="w-full max-h-72 object-contain mx-auto" />
             </div>
           ` : ''}
           <div class="flex flex-col sm:flex-row gap-2">
@@ -1915,7 +1663,7 @@ function renderArticuloView(container) {
             <button onclick="saveArticuloImageUrl('${a.id}')" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold">Usar URL</button>
           </div>
           <label class="block text-center py-2.5 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-300">
-            📷 Subir imagen desde dispositivo (se comprime automáticamente)
+            📷 Subir imagen desde dispositivo (compresión automática)
             <input type="file" accept="image/*" class="hidden" onchange="compressAndSaveArticuloImage(event, '${a.id}')" />
           </label>
         </div>
@@ -1944,71 +1692,38 @@ async function incrementVuelta(artId) {
   render();
 }
 
-function openEditUbicacionModal(artId) {
-  const a = db.articulos.find(x => x.id === artId);
-  openModal('Editar ubicación y título', `
-    <form onsubmit="saveUbicacion(event, '${artId}')" class="space-y-3">
-      <div>
-        <label class="block text-xs font-semibold mb-1">Ubicación (Título / Capítulo / Sección)</label>
-        <input name="ubicacion" value="${esc(a.ubicacion || '')}" placeholder="Ej. Título I · De los derechos y deberes fundamentales" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-      </div>
-      <div>
-        <label class="block text-xs font-semibold mb-1">Título corto del artículo (opcional)</label>
-        <input name="titulo_articulo" value="${esc(a.titulo_articulo || '')}" placeholder="Ej. Valores superiores" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-      </div>
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Guardar</button>
-      </div>
-    </form>
-  `, 'max-w-md');
-}
-
-async function saveUbicacion(e, artId) {
-  e.preventDefault();
-  await dbUpdate('articulos', artId, Object.fromEntries(new FormData(e.target).entries()));
-  closeModal();
-  render();
-}
-
-async function saveOfficialText(artId) {
-  const texto_oficial = document.getElementById('art-official-ta').value;
-  await dbUpdate('articulos', artId, { texto_oficial, updated_at: new Date().toISOString() });
+async function saveOfficialFields(artId) {
+  await dbUpdate('articulos', artId, {
+    ubicacion: document.getElementById('art-ubic-inp').value.trim(),
+    titulo_articulo: document.getElementById('art-title-inp').value.trim(),
+    texto_oficial: document.getElementById('art-official-ta').value,
+    updated_at: new Date().toISOString()
+  });
   editingOfficialText = false;
-  showToast('Texto oficial guardado', 'success');
+  showToast('Artículo actualizado', 'success');
   render();
-}
-
-function wrapSelection(prefix, suffix) {
-  const ta = document.getElementById('art-explicacion-ta');
-  if (!ta) return;
-  const start = ta.selectionStart, end = ta.selectionEnd;
-  const sel = ta.value.slice(start, end);
-  ta.value = ta.value.slice(0, start) + prefix + sel + suffix + ta.value.slice(end);
-  ta.focus();
-  ta.setSelectionRange(start + prefix.length, end + prefix.length);
 }
 
 async function saveExplicacion(artId) {
   const ta = document.getElementById('art-explicacion-ta');
   if (!ta) return;
-  const a = db.articulos.find(x => x.id === artId);
-  if (a && a.explicacion === ta.value) return;
-  await dbUpdate('articulos', artId, { explicacion: ta.value, updated_at: new Date().toISOString() });
+  const now = new Date().toISOString();
+  await dbUpdate('articulos', artId, { explicacion: ta.value, updated_at: now });
   const badge = document.getElementById('explicacion-save-badge');
-  if (badge) badge.textContent = 'Guardado ✓';
+  if (badge) badge.textContent = 'Guardado ' + new Date(now).toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' });
+  showToast('Explicación guardada', 'success');
 }
 
 async function saveArticuloImageUrl(artId) {
   const url = document.getElementById('art-img-url').value.trim();
   if (!url) return;
-  await dbUpdate('articulos', artId, { imagen_url: url });
+  await dbUpdate('articulos', artId, { imagen_url: url, updated_at: new Date().toISOString() });
   showToast('Imagen guardada', 'success');
   render();
 }
 
 async function clearArticuloImage(artId) {
-  await dbUpdate('articulos', artId, { imagen_url: '' });
+  await dbUpdate('articulos', artId, { imagen_url: '', updated_at: new Date().toISOString() });
   render();
 }
 
@@ -2019,17 +1734,14 @@ function compressAndSaveArticuloImage(e, artId) {
   reader.onload = ev => {
     const img = new Image();
     img.onload = async () => {
-      const maxDim = 1000;
+      const maxWidth = 1200;
       let w = img.width, h = img.height;
-      if (w > maxDim || h > maxDim) {
-        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-        else { w = Math.round(w * maxDim / h); h = maxDim; }
-      }
+      if (w > maxWidth) { h = Math.round(h * maxWidth / w); w = maxWidth; }
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
       canvas.getContext('2d').drawImage(img, 0, 0, w, h);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-      await dbUpdate('articulos', artId, { imagen_url: dataUrl });
+      await dbUpdate('articulos', artId, { imagen_url: dataUrl, updated_at: new Date().toISOString() });
       showToast('Imagen comprimida y guardada', 'success');
       render();
     };
@@ -2088,7 +1800,7 @@ async function saveArticuloLink(e, origenId) {
   if (exists) { showToast('Ya estaban vinculados', 'info'); closeModal(); return; }
   await dbInsert('articulo_vinculos', { articulo_origen_id: origenId, articulo_destino_id: destinoId });
   closeModal();
-  showToast('Vinculación bidireccional creada', 'success');
+  showToast('Vinculación creada', 'success');
   render();
 }
 
@@ -2097,15 +1809,15 @@ async function removeArticuloLink(linkId) {
   render();
 }
 
-// ============================================================================
+// =========================================================================
 // VISTA 5: BIBLIOTECA CENTRAL DE LEYES
-// ============================================================================
+// =========================================================================
 function renderLeyesView(container) {
   container.innerHTML = `
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
       <div>
         <h1 class="text-2xl font-bold tracking-tight">Biblioteca Central de Leyes</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400">Cada artículo vive una sola vez aquí y se comparte entre todas tus oposiciones</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Cada artículo vive una sola vez y se comparte entre todas tus oposiciones</p>
       </div>
       <button onclick="openLeyModal()" class="px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold shrink-0">+ Nueva ley</button>
     </div>
@@ -2133,9 +1845,7 @@ function renderLeyesView(container) {
                 <div class="bg-blue-500 h-full" style="width:${(res/total)*100}%"></div>
                 <div class="bg-amber-400 h-full" style="width:${(lei/total)*100}%"></div>
               </div>
-              <div class="flex justify-between text-[11px] text-slate-500 mt-1.5">
-                <span>${dom} dominados · ${res} resumidos · ${lei} leídos</span>
-              </div>
+              <div class="text-[11px] text-slate-500 mt-1.5">${dom} dominados · ${res} resumidos · ${lei} leídos</div>
             </div>
           </div>
         `;
@@ -2150,21 +1860,21 @@ function openLeyModal(leyId = null) {
     <form onsubmit="saveLeyForm(event, '${leyId || ''}')" class="space-y-3">
       <div>
         <label class="block text-xs font-semibold mb-1">Nombre completo *</label>
-        <input name="nombre" required value="${esc(l.nombre || '')}" placeholder="Ej. Ley 39/2015, del Procedimiento Administrativo Común" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        <input name="nombre" required value="${esc(l.nombre || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-semibold mb-1">Nombre corto</label>
-          <input name="nombre_corto" value="${esc(l.nombre_corto || '')}" placeholder="Ej. Ley 39/2015" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          <input name="nombre_corto" value="${esc(l.nombre_corto || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-semibold mb-1">Código BOE (opcional)</label>
-          <input name="codigo_boe" value="${esc(l.codigo_boe || '')}" placeholder="BOE-A-2015-10565" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          <input name="codigo_boe" value="${esc(l.codigo_boe || '')}" placeholder="BOE-A-..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         </div>
       </div>
       <div>
         <label class="block text-xs font-semibold mb-1">URL del BOE</label>
-        <input name="url_boe" type="url" value="${esc(l.url_boe || '')}" placeholder="https://www.boe.es/..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        <input name="url_boe" type="url" value="${esc(l.url_boe || '')}" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
       </div>
       <div class="flex justify-between pt-2">
         ${leyId ? `<button type="button" onclick="confirmDeleteLey('${leyId}')" class="text-xs font-semibold text-rose-600 hover:underline">Eliminar ley</button>` : '<span></span>'}
@@ -2180,7 +1890,6 @@ function openLeyModal(leyId = null) {
 async function saveLeyForm(e, leyId) {
   e.preventDefault();
   const payload = Object.fromEntries(new FormData(e.target).entries());
-  // IMPORTANTE: enviar null si codigo_boe está vacío para no violar UNIQUE
   payload.codigo_boe = payload.codigo_boe.trim() ? payload.codigo_boe.trim() : null;
   if (!payload.nombre_corto.trim()) payload.nombre_corto = payload.nombre;
   if (leyId) await dbUpdate('leyes', leyId, payload);
@@ -2191,7 +1900,7 @@ async function saveLeyForm(e, leyId) {
 }
 
 function confirmDeleteLey(leyId) {
-  confirmDialog('Eliminar ley', 'Se borrará esta ley y todos sus artículos de la biblioteca.', async () => {
+  confirmDialog('Eliminar ley', 'Se borrará esta ley y todos sus artículos de tu biblioteca.', async () => {
     await dbDelete('leyes', leyId);
     closeModal();
     navigate('leyes');
@@ -2215,15 +1924,15 @@ function renderLeyDetailView(container) {
         ${l.url_boe ? `<a href="${esc(l.url_boe)}" target="_blank" rel="noopener" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">Abrir en el BOE ↗</a>` : ''}
       </div>
       <div class="flex flex-wrap gap-2">
-        <button onclick="openCreateRangeInLeyModal('${l.id}')" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">+ Crear artículos por rango</button>
-        <button onclick="openBulkBoePasteModal('${l.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Importar texto pegado (BOE)</button>
+        <button onclick="openCreateRangeInLeyModal('${l.id}')" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">+ Crear por rango</button>
+        <button onclick="openBulkBoePasteModal('${l.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Pegar texto (BOE)</button>
         <button onclick="openLeyModal('${l.id}')" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Editar</button>
       </div>
     </div>
 
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5">
-      <div class="text-xs font-semibold text-slate-500 mb-3">Todos los artículos (${arts.length}):</div>
-      ${arts.length === 0 ? `<p class="text-sm text-slate-400">Sin artículos aún. Crea un rango (ej. 1-55) o pega texto del BOE.</p>` : `
+      <div class="text-xs font-semibold text-slate-500 mb-3">Artículos (${arts.length}):</div>
+      ${arts.length === 0 ? `<p class="text-sm text-slate-400">Sin artículos aún. Crea un rango (ej. 1-55) o pega el texto del BOE.</p>` : `
         <div class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
           ${arts.map(a => `
             <button onclick="openArticleFromLey('${a.id}', '${l.id}')" class="py-2 px-1 rounded-xl border text-xs sm:text-sm font-semibold text-center transition hover:scale-105 ${(STATE_META[a.estado] || STATE_META.sin_tocar).cell}">
@@ -2238,6 +1947,7 @@ function renderLeyDetailView(container) {
 
 function openArticleFromLey(articuloId, leyId) {
   const navContext = db.articulos.filter(a => a.ley_id === leyId).sort((a, b) => a.numero_orden - b.numero_orden).map(a => a.id);
+  editingOfficialText = false;
   navigate('articulo', { articuloId, navContext, returnView: 'ley_detalle' });
 }
 
@@ -2269,13 +1979,13 @@ async function saveRangeInLey(e, leyId) {
 }
 
 function openBulkBoePasteModal(leyId) {
-  openModal('Importar texto pegado del BOE', `
+  openModal('Pegar texto de artículos (BOE)', `
     <form onsubmit="parseAndSaveBoeText(event, '${leyId}')" class="space-y-3">
-      <p class="text-xs text-slate-500">Copia y pega varios artículos del BOE (ej. <code>Artículo 1. ...</code> seguido de <code>Artículo 2. ...</code>). Detectará cada artículo automáticamente y rellenará su texto oficial.</p>
-      <textarea id="boe-paste-ta" rows="10" required placeholder="Artículo 1.&#10;1. España se constituye...&#10;&#10;Artículo 2.&#10;La Constitución se fundamenta..." class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
+      <p class="text-xs text-slate-500">Pega varios artículos con encabezados tipo <code>Artículo 1.</code> y el sistema los separará automáticamente.</p>
+      <textarea id="boe-paste-ta" rows="10" required placeholder="Artículo 1.&#10;Texto del artículo 1...&#10;&#10;Artículo 2.&#10;Texto del artículo 2..." class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Detectar y guardar artículos</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Detectar y guardar</button>
       </div>
     </form>
   `, 'max-w-2xl');
@@ -2317,16 +2027,15 @@ async function parseAndSaveBoeText(e, leyId) {
   render();
 }
 
-// ============================================================================
+// =========================================================================
 // VISTA 6: COMPARADOR DE TEMARIOS
-// ============================================================================
+// =========================================================================
 function renderCompararView(container) {
   if (ui.compareIds.length === 0 && db.oposiciones.length >= 2) {
     ui.compareIds = [db.oposiciones[0].id, db.oposiciones[1].id];
   }
   const selected = ui.compareIds.map(id => db.oposiciones.find(o => o.id === id)).filter(Boolean);
 
-  // Construir mapa de sinónimos normalizados
   const synGroups = db.sinonimos_comparador.map(s => s.terminos.split(',').map(norm).filter(Boolean));
   const stopWords = new Set(['el','la','los','las','de','del','y','en','a','por','para','con','un','una','al','su','sus','o','e']);
   function tokenize(text) {
@@ -2337,7 +2046,6 @@ function renderCompararView(container) {
     return new Set(n.replace(/[^a-z0-9_]+/g, ' ').split(' ').filter(w => w.length > 2 && !stopWords.has(w)));
   }
 
-  // Calcular coincidencias entre la primera oposición y las demás
   const subTokens = new Map();
   const subArtIds = new Map();
   selected.forEach(o => {
@@ -2364,15 +2072,11 @@ function renderCompararView(container) {
     return false;
   }
 
-  // Porcentaje aproximado y artículos compartidos entre las 2 primeras
-  let overlapPct = 0, sharedArtsCount = 0;
+  let overlapPct = 0;
   if (selected.length >= 2) {
     const sA = db.temario_subtemas.filter(s => s.oposicion_id === selected[0].id);
     const matchesA = sA.filter(s => isMatchWithOther(s, selected[0].id)).length;
     overlapPct = sA.length ? Math.round((matchesA / sA.length) * 100) : 0;
-    const artsA = new Set(sA.flatMap(s => [...(subArtIds.get(s.id) || [])]));
-    const artsB = new Set(db.temario_subtemas.filter(s => s.oposicion_id === selected[1].id).flatMap(s => [...(subArtIds.get(s.id) || [])]));
-    artsA.forEach(id => { if (artsB.has(id)) sharedArtsCount++; });
   }
 
   const q = norm(ui.compareSearch);
@@ -2381,7 +2085,7 @@ function renderCompararView(container) {
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
       <div>
         <h1 class="text-2xl font-bold tracking-tight">Comparador de Temarios</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400">Compara 2 o 3 oposiciones en paralelo y detecta coincidencias</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Compara 2 o 3 oposiciones en paralelo y resalta coincidencias</p>
       </div>
       <button onclick="openSinonimosModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
         Sinónimos jurídicos (${db.sinonimos_comparador.length})
@@ -2390,7 +2094,7 @@ function renderCompararView(container) {
 
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 mb-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
       <div class="flex flex-wrap gap-2">
-        ${db.oposiciones.map(o => {
+        ${db.oposiciones.length === 0 ? `<span class="text-xs text-slate-400">Crea al menos 2 oposiciones para comparar.</span>` : db.oposiciones.map(o => {
           const active = ui.compareIds.includes(o.id);
           return `
             <button onclick="toggleCompareOpo('${o.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
@@ -2403,9 +2107,8 @@ function renderCompararView(container) {
     </div>
 
     ${selected.length >= 2 ? `
-      <div class="mb-4 flex flex-wrap gap-3 text-xs">
-        <span class="px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 font-semibold">Coincidencia aprox.: ${overlapPct}%</span>
-        <span class="px-3 py-1.5 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 font-semibold">Artículos compartidos exactos: ${sharedArtsCount}</span>
+      <div class="mb-4 text-xs">
+        <span class="px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 font-semibold">Coincidencia aproximada: ${overlapPct}%</span>
       </div>
     ` : ''}
 
@@ -2443,9 +2146,9 @@ function toggleCompareOpo(id) {
 }
 
 function openSinonimosModal() {
-  openModal('Sinónimos jurídicos del comparador', `
+  openModal('Sinónimos jurídicos', `
     <div class="space-y-3">
-      <p class="text-xs text-slate-500">Agrupa términos equivalentes separados por comas para que el comparador los reconozca como iguales.</p>
+      <p class="text-xs text-slate-500">Agrupa términos equivalentes separados por comas.</p>
       <div class="space-y-2">
         ${db.sinonimos_comparador.map(s => `
           <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs">
@@ -2455,7 +2158,7 @@ function openSinonimosModal() {
         `).join('')}
       </div>
       <form onsubmit="addSinonimo(event)" class="flex gap-2 pt-2">
-        <input id="new-syn-inp" required placeholder="ej. treep, estatuto basico, empleado publico" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+        <input id="new-syn-inp" required placeholder="ej. lpac, ley 39/2015, procedimiento administrativo" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
         <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Añadir</button>
       </form>
     </div>
@@ -2477,43 +2180,18 @@ async function deleteSinonimo(id) {
   render();
 }
 
-// ============================================================================
-// AJUSTES Y BACKUP
-// ============================================================================
-function openSettingsModal() {
-  openModal('Ajustes y Copia de seguridad', `
-    <div class="space-y-3">
-      <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs">
-        <strong>Estado:</strong> ${isDemoMode ? 'Modo Demo local' : 'Conectado a Supabase (' + esc(currentUser?.email || '') + ')'}
-      </div>
-      <button onclick="exportBackupJson()" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold text-left">
-        ⬇️ Exportar copia de seguridad (.json)
-      </button>
-      ${!isDemoMode ? `
-        <button onclick="closeModal(); seedSupabaseSampleData()" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold text-left">
-          ✨ Cargar datos de ejemplo en Supabase
-        </button>
-      ` : ''}
-      <button onclick="closeModal(); exitDemoToConnect()" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold text-left">
-        🔌 Cambiar conexión Supabase
-      </button>
-      <button onclick="logout()" class="w-full py-2.5 px-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 text-sm font-semibold text-left">
-        🚪 Cerrar sesión
-      </button>
-    </div>
-  `, 'max-w-md');
-}
-
+// =========================================================================
+// BACKUP JSON
+// =========================================================================
 function exportBackupJson() {
   const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `panel_estudio_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `panel_personal_backup_${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   showToast('Copia de seguridad descargada', 'success');
 }
 
-// Arranque
 window.addEventListener('DOMContentLoaded', initApp);
 </script>
 </body>
