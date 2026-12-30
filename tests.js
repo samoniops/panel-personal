@@ -1,876 +1,889 @@
-(() => {
-  const App = window.App;
-  const Tests = (App.Tests = {
-    filters: { leyId: '', l1Id: '', l2Id: '', artId: '', subtemaId: '', search: '' },
-    session: null
+// ============================================================================
+// MÓDULO DE TESTS (FASE 4 + CASCADA LEY → NIVEL 1 → NIVEL 2 → ARTÍCULO)
+// ============================================================================
+function stopTestTimer() {
+  if (testTimerInterval) { clearInterval(testTimerInterval); testTimerInterval = null; }
+}
+
+function getQuestionLeyId(q) {
+  if (!q) return '';
+  if (q.ley_id) return q.ley_id;
+  if (q.articulo_id) {
+    const a = db.articulos.find(x => x.id === q.articulo_id);
+    if (a) return a.ley_id;
+  }
+  if (q.seccion_id) {
+    const s = db.ley_secciones.find(x => x.id === q.seccion_id);
+    if (s) return s.ley_id;
+  }
+  return '';
+}
+
+function getQuestionSeccionId(q) {
+  if (!q) return '';
+  if (q.seccion_id) return q.seccion_id;
+  if (q.articulo_id) {
+    const a = db.articulos.find(x => x.id === q.articulo_id);
+    if (a?.seccion_id) return a.seccion_id;
+  }
+  return '';
+}
+
+// Recolección inteligente de preguntas (subtemas + artículos vinculados, sin duplicados)
+function collectQuestionsForSubtemas(subtemaIds) {
+  const subSet = new Set(subtemaIds);
+  const artSet = new Set(
+    db.subtema_articulos.filter(sa => subSet.has(sa.subtema_id)).map(sa => sa.articulo_id)
+  );
+  const seen = new Set();
+  const out = [];
+  db.preguntas_test.forEach(q => {
+    if ((q.subtema_id && subSet.has(q.subtema_id)) || (q.articulo_id && artSet.has(q.articulo_id))) {
+      if (!seen.has(q.id)) { seen.add(q.id); out.push(q); }
+    }
+  });
+  return out;
+}
+
+function collectQuestionsForConfig(cfg) {
+  let pool = [];
+  if (cfg.scopeType === 'all') {
+    pool = [...db.preguntas_test];
+  } else if (cfg.scopeType === 'ley') {
+    if (cfg.articuloId) {
+      pool = db.preguntas_test.filter(q => q.articulo_id === cfg.articuloId);
+    } else if (cfg.secL2Id) {
+      pool = db.preguntas_test.filter(q => getQuestionSeccionId(q) === cfg.secL2Id);
+    } else if (cfg.secL1Id) {
+      const validSecs = new Set(getSeccionDescendantIds(cfg.secL1Id));
+      pool = db.preguntas_test.filter(q => validSecs.has(getQuestionSeccionId(q)));
+    } else if (cfg.leyId) {
+      pool = db.preguntas_test.filter(q => getQuestionLeyId(q) === cfg.leyId);
+    }
+  } else if (cfg.scopeType === 'oposicion' && cfg.opoId) {
+    let subs = db.temario_subtemas.filter(s => s.oposicion_id === cfg.opoId);
+    if (cfg.bloque) subs = subs.filter(s => (s.bloque || 'General') === cfg.bloque);
+    if (cfg.temaNum) subs = subs.filter(s => String(s.tema_num) === String(cfg.temaNum));
+    if (cfg.subtemaId) subs = subs.filter(s => s.id === cfg.subtemaId);
+    pool = collectQuestionsForSubtemas(subs.map(s => s.id));
+  }
+
+  if (cfg.filterMode === 'failed') {
+    pool = pool.filter(q => (q.fallos || 0) > 0);
+  } else if (cfg.filterMode === 'unseen') {
+    pool = pool.filter(q => (q.aciertos || 0) === 0 && (q.fallos || 0) === 0);
+  } else if (cfg.filterMode === 'most_failed') {
+    pool = [...pool].sort((a, b) => (b.fallos || 0) - (a.fallos || 0));
+  }
+  return pool;
+}
+
+function goToTestWithScope(scopePatch) {
+  ui.activeTest = null;
+  stopTestTimer();
+  ui.testsTab = 'lanzar';
+  const nextCfg = {
+    ...ui.testConfig,
+    scopeType: 'all', opoId: '', bloque: '', temaNum: '', subtemaId: '',
+    leyId: '', secL1Id: '', secL2Id: '', articuloId: '',
+    ...scopePatch
+  };
+  if (nextCfg.scopeType === 'ley' && nextCfg.articuloId && !nextCfg.secL1Id) {
+    const art = db.articulos.find(a => a.id === nextCfg.articuloId);
+    if (art?.seccion_id) {
+      const p = getSeccionPath(art.seccion_id);
+      nextCfg.secL1Id = p.l1Id;
+      nextCfg.secL2Id = p.l2Id;
+    }
+  }
+  ui.testConfig = nextCfg;
+  navigate('tests');
+}
+
+function renderTestsView(container) {
+  if (ui.activeTest) {
+    if (ui.activeTest.finished) renderTestResults(container);
+    else renderActiveTest(container);
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Tests</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Practica por oposición, bloque, tema, subtema, ley, sección o artículo</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openQuestionModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">+ Añadir pregunta</button>
+        <button onclick="openImportQuestionsModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">Importar Excel / CSV</button>
+      </div>
+    </div>
+
+    <div class="flex gap-2 mb-5 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <button onclick="ui.testsTab='lanzar'; render()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold ${ui.testsTab === 'lanzar' ? 'bg-slate-900 text-white dark:bg-blue-600' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}">Lanzar Test</button>
+      <button onclick="ui.testsTab='banco'; render()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold ${ui.testsTab === 'banco' ? 'bg-slate-900 text-white dark:bg-blue-600' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}">Banco de Preguntas (${db.preguntas_test.length})</button>
+    </div>
+
+    <div id="tests-tab-body"></div>
+  `;
+
+  const body = document.getElementById('tests-tab-body');
+  if (ui.testsTab === 'lanzar') renderTestLauncher(body);
+  else renderQuestionBank(body);
+}
+
+function renderTestLauncher(container) {
+  const cfg = ui.testConfig;
+  const availablePool = collectQuestionsForConfig(cfg);
+
+  // Opciones dinámicas de Bloque / Tema / Subtema si scopeType === 'oposicion'
+  const opoSubs = cfg.opoId ? db.temario_subtemas.filter(s => s.oposicion_id === cfg.opoId) : [];
+  const bloques = [...new Set(opoSubs.map(s => s.bloque || 'General'))];
+  const subsAfterBloque = cfg.bloque ? opoSubs.filter(s => (s.bloque || 'General') === cfg.bloque) : opoSubs;
+  const temas = [...new Set(subsAfterBloque.map(s => String(s.tema_num)))];
+  const subsAfterTema = cfg.temaNum ? subsAfterBloque.filter(s => String(s.tema_num) === String(cfg.temaNum)) : subsAfterBloque;
+
+  // Opciones dinámicas en cascada Ley → Nivel 1 → Nivel 2 → Artículo
+  const leySecs = cfg.leyId ? getLeySecciones(cfg.leyId) : [];
+  const secL1List = leySecs.filter(s => s.nivel === 1);
+  const secL2List = cfg.secL1Id ? leySecs.filter(s => s.nivel === 2 && s.parent_id === cfg.secL1Id) : [];
+  let leyArts = cfg.leyId ? db.articulos.filter(a => a.ley_id === cfg.leyId).sort((a, b) => a.numero_orden - b.numero_orden) : [];
+  const activeSecId = cfg.secL2Id || cfg.secL1Id;
+  if (activeSecId) {
+    const validSecs = new Set(getSeccionDescendantIds(activeSecId));
+    leyArts = leyArts.filter(a => validSecs.has(a.seccion_id));
+  }
+
+  container.innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 space-y-5">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">1. Ámbito del Test</label>
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            ${[['oposicion', 'Por Oposición'], ['ley', 'Por Ley / Sección'], ['all', 'Todo el banco']].map(([k, lbl]) => `
+              <button onclick="ui.testConfig.scopeType='${k}'; render()" class="py-2 px-3 rounded-xl text-xs font-semibold border transition ${cfg.scopeType === k ? 'bg-slate-900 text-white dark:bg-blue-600 border-transparent' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">${lbl}</button>
+            `).join('')}
+          </div>
+
+          ${cfg.scopeType === 'oposicion' ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Oposición</label>
+                <select onchange="ui.testConfig.opoId=this.value; ui.testConfig.bloque=''; ui.testConfig.temaNum=''; ui.testConfig.subtemaId=''; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                  <option value="">Selecciona oposición...</option>
+                  ${db.oposiciones.map(o => `<option value="${o.id}" ${cfg.opoId === o.id ? 'selected' : ''}>${esc(o.nombre)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Bloque (opcional)</label>
+                <select onchange="ui.testConfig.bloque=this.value; ui.testConfig.temaNum=''; ui.testConfig.subtemaId=''; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                  <option value="">Todos los bloques</option>
+                  ${bloques.map(b => `<option value="${esc(b)}" ${cfg.bloque === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Tema # (opcional)</label>
+                <select onchange="ui.testConfig.temaNum=this.value; ui.testConfig.subtemaId=''; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                  <option value="">Todos los temas</option>
+                  ${temas.map(t => `<option value="${esc(t)}" ${String(cfg.temaNum) === String(t) ? 'selected' : ''}>Tema ${esc(t)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Subtema (opcional)</label>
+                <select onchange="ui.testConfig.subtemaId=this.value; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                  <option value="">Todos los subtemas</option>
+                  ${subsAfterTema.map(s => `<option value="${s.id}" ${cfg.subtemaId === s.id ? 'selected' : ''}>#${esc(s.tema_num)} · ${esc(s.titulo)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          ` : ''}
+
+          ${cfg.scopeType === 'ley' ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Ley</label>
+                <select onchange="ui.testConfig.leyId=this.value; ui.testConfig.secL1Id=''; ui.testConfig.secL2Id=''; ui.testConfig.articuloId=''; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                  <option value="">Selecciona ley...</option>
+                  ${db.leyes.map(l => `<option value="${l.id}" ${cfg.leyId === l.id ? 'selected' : ''}>${esc(l.nombre_corto || l.nombre)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Sección Nivel 1 (opcional)</label>
+                <select ${!secL1List.length ? 'disabled' : ''} onchange="ui.testConfig.secL1Id=this.value; ui.testConfig.secL2Id=''; ui.testConfig.articuloId=''; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm disabled:opacity-50">
+                  <option value="">Toda la ley</option>
+                  ${secL1List.map(s => `<option value="${s.id}" ${cfg.secL1Id === s.id ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Sección Nivel 2 (opcional)</label>
+                <select ${!secL2List.length ? 'disabled' : ''} onchange="ui.testConfig.secL2Id=this.value; ui.testConfig.articuloId=''; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm disabled:opacity-50">
+                  <option value="">Todo el Nivel 1</option>
+                  ${secL2List.map(s => `<option value="${s.id}" ${cfg.secL2Id === s.id ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Artículo (opcional)</label>
+                <select ${!leyArts.length ? 'disabled' : ''} onchange="ui.testConfig.articuloId=this.value; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm disabled:opacity-50">
+                  <option value="">Todos los artículos</option>
+                  ${leyArts.map(a => `<option value="${a.id}" ${cfg.articuloId === a.id ? 'selected' : ''}>Artículo ${esc(a.numero)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Filtro de preguntas</label>
+            <select onchange="ui.testConfig.filterMode=this.value; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+              <option value="all" ${cfg.filterMode === 'all' ? 'selected' : ''}>Todas</option>
+              <option value="failed" ${cfg.filterMode === 'failed' ? 'selected' : ''}>Solo falladas alguna vez</option>
+              <option value="most_failed" ${cfg.filterMode === 'most_failed' ? 'selected' : ''}>Priorizar más falladas</option>
+              <option value="unseen" ${cfg.filterMode === 'unseen' ? 'selected' : ''}>Nunca respondidas</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Cantidad de preguntas</label>
+            <select onchange="ui.testConfig.quantity=this.value; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+              ${[['10','10 preguntas'],['20','20 preguntas'],['30','30 preguntas'],['50','50 preguntas'],['all','Todas las disponibles']].map(([v, l]) => `<option value="${v}" ${cfg.quantity === v ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Modo de corrección</label>
+            <select onchange="ui.testConfig.mode=this.value; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+              <option value="inmediata" ${cfg.mode === 'inmediata' ? 'selected' : ''}>Corrección inmediata</option>
+              <option value="examen" ${cfg.mode === 'examen' ? 'selected' : ''}>Modo examen (corrige al final)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Penalización por fallo</label>
+            <select onchange="ui.testConfig.penalty=parseFloat(this.value); render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+              <option value="0" ${cfg.penalty === 0 ? 'selected' : ''}>Sin penalización (0)</option>
+              <option value="0.25" ${cfg.penalty === 0.25 ? 'selected' : ''}>-1/4 (-0.25)</option>
+              <option value="0.33" ${cfg.penalty === 0.33 ? 'selected' : ''}>-1/3 (-0.33)</option>
+              <option value="0.5" ${cfg.penalty === 0.5 ? 'selected' : ''}>-1/2 (-0.50)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-5 pt-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" ${cfg.shuffleQuestions ? 'checked' : ''} onchange="ui.testConfig.shuffleQuestions=this.checked" class="rounded" /> Barajar preguntas
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" ${cfg.shuffleOptions ? 'checked' : ''} onchange="ui.testConfig.shuffleOptions=this.checked" class="rounded" /> Barajar opciones
+          </label>
+        </div>
+      </div>
+
+      <!-- Tarjeta resumen y botón Comenzar -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 flex flex-col justify-between">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Disponibles con estos filtros</div>
+          <div class="text-5xl font-bold mt-2 ${availablePool.length > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-slate-300'}">${availablePool.length}</div>
+          <p class="text-xs text-slate-500 mt-2">
+            Incluye preguntas vinculadas directamente al ámbito seleccionado (ley, sección, artículo o subtema).
+          </p>
+        </div>
+        <button onclick="startConfiguredTest()" ${availablePool.length === 0 ? 'disabled' : ''} class="mt-6 w-full py-3.5 rounded-2xl bg-slate-900 dark:bg-blue-600 hover:opacity-90 disabled:opacity-35 text-white font-bold text-sm transition shadow-sm">
+          Comenzar Test
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function startConfiguredTest(customItems = null) {
+  const cfg = { ...ui.testConfig };
+  let pool = customItems ? [...customItems] : collectQuestionsForConfig(cfg);
+  if (!pool.length) { showToast('No hay preguntas disponibles con esos filtros', 'warn'); return; }
+
+  if (cfg.shuffleQuestions && cfg.filterMode !== 'most_failed') pool = shuffleArr(pool);
+  if (!customItems && cfg.quantity !== 'all') pool = pool.slice(0, parseInt(cfg.quantity, 10));
+
+  const items = pool.map(q => {
+    const opts = [
+      { key: 'A', text: q.opcion_a },
+      { key: 'B', text: q.opcion_b },
+      { key: 'C', text: q.opcion_c },
+      { key: 'D', text: q.opcion_d }
+    ];
+    return { q, options: cfg.shuffleOptions ? shuffleArr(opts) : opts };
   });
 
-  /* ==================== HELPERS DE HERENCIA Y CASCADA ==================== */
-  function getQuestionLeyId(q) {
-    if (q.ley_id) return q.ley_id;
-    if (q.articulo_id) {
-      const a = App.state.articulos.find((x) => x.id === q.articulo_id);
-      if (a) return a.ley_id;
-    }
-    if (q.seccion_id) {
-      const s = App.state.secciones.find((x) => x.id === q.seccion_id);
-      if (s) return s.ley_id;
-    }
-    return '';
-  }
-
-  function getQuestionSeccionId(q) {
-    if (q.seccion_id) return q.seccion_id;
-    if (q.articulo_id) {
-      const a = App.state.articulos.find((x) => x.id === q.articulo_id);
-      if (a?.seccion_id) return a.seccion_id;
-    }
-    return '';
-  }
-
-  function getSeccionPath(seccionId) {
-    if (!seccionId) return { l1Id: '', l2Id: '', label: '' };
-    const sec = App.state.secciones.find((s) => s.id === seccionId);
-    if (!sec) return { l1Id: '', l2Id: '', label: '' };
-    if (sec.nivel === 2 && sec.parent_id) {
-      const parent = App.state.secciones.find((s) => s.id === sec.parent_id);
-      return {
-        l1Id: sec.parent_id,
-        l2Id: sec.id,
-        label: parent ? `${parent.nombre} › ${sec.nombre}` : sec.nombre
-      };
-    }
-    return { l1Id: sec.id, l2Id: '', label: sec.nombre };
-  }
-
-  function formatQuestionLink(q) {
-    const parts = [];
-    const leyId = getQuestionLeyId(q);
-    if (leyId) {
-      const ley = App.state.leyes.find((l) => l.id === leyId);
-      parts.push(ley?.nombre_corto || ley?.nombre || 'Ley');
-    }
-    const secId = getQuestionSeccionId(q);
-    if (secId) {
-      const p = getSeccionPath(secId);
-      if (p.label) parts.push(p.label);
-    }
-    if (q.articulo_id) {
-      const a = App.state.articulos.find((x) => x.id === q.articulo_id);
-      if (a) parts.push(`Art. ${a.numero}`);
-    }
-    if (q.subtema_id) {
-      const s = App.state.subtemas.find((x) => x.id === q.subtema_id);
-      if (s) parts.push(`Subtema: T.${s.tema_num} ${s.titulo}`);
-    }
-    return parts.length ? parts.join(' • ') : 'Sin vincular';
-  }
-
-  function collectQuestionsForScope({ scope, opoId, bloque, temaNum, subtemaId, leyId, seccionId, articuloId }) {
-    const all = App.state.preguntas;
-    if (scope === 'articulo' && articuloId) {
-      return all.filter((q) => q.articulo_id === articuloId);
-    }
-    if (scope === 'seccion' && seccionId) {
-      const validSecs = new Set(App.getSeccionDescendantIds(seccionId));
-      return all.filter((q) => {
-        if (q.seccion_id && validSecs.has(q.seccion_id)) return true;
-        if (q.articulo_id) {
-          const a = App.state.articulos.find((x) => x.id === q.articulo_id);
-          if (a && validSecs.has(a.seccion_id)) return true;
-        }
-        return false;
-      });
-    }
-    if (scope === 'ley' && leyId) {
-      return all.filter((q) => getQuestionLeyId(q) === leyId);
-    }
-    if (scope === 'subtema' && subtemaId) {
-      const artIds = new Set(App.getArticulosBySubtema(subtemaId).map((a) => a.id));
-      return all.filter((q) => q.subtema_id === subtemaId || (q.articulo_id && artIds.has(q.articulo_id)));
-    }
-    if (scope === 'oposicion' && opoId) {
-      let subs = App.getSubtemasByOpo(opoId);
-      if (bloque) subs = subs.filter((s) => (s.bloque || 'General') === bloque);
-      if (temaNum !== undefined && temaNum !== '' && temaNum !== null) {
-        subs = subs.filter((s) => String(s.tema_num) === String(temaNum));
-      }
-      const subIds = new Set(subs.map((s) => s.id));
-      const artIds = new Set(
-        App.state.subtemaArticulos.filter((sa) => subIds.has(sa.subtema_id)).map((sa) => sa.articulo_id)
-      );
-      return all.filter((q) => (q.subtema_id && subIds.has(q.subtema_id)) || (q.articulo_id && artIds.has(q.articulo_id)));
-    }
-    return [...all];
-  }
-
-  /* ==================== SELECTORES EN CASCADA (LEY → N1 → N2 → ART) ==================== */
-  function bindCascadeSelects({ leyEl, l1El, l2El, artEl, initial = {}, onChange }) {
-    const leyes = App.state.leyes;
-    leyEl.innerHTML =
-      `<option value="">— Ninguna ley —</option>` +
-      leyes.map((l) => `<option value="${l.id}">${App.esc(l.nombre_corto || l.nombre)}</option>`).join('');
-
-    function fillL1(selectedL1 = '') {
-      const leyId = leyEl.value;
-      if (!leyId) {
-        l1El.innerHTML = `<option value="">— Nivel 1 (opcional) —</option>`;
-        l1El.disabled = true;
-        fillL2('');
-        return;
-      }
-      const l1s = App.getSeccionesByLey(leyId).filter((s) => s.nivel === 1);
-      l1El.innerHTML =
-        `<option value="">— Toda la ley / Sin Nivel 1 —</option>` +
-        l1s.map((s) => `<option value="${s.id}">${App.esc(s.nombre)}</option>`).join('');
-      l1El.disabled = !l1s.length;
-      l1El.value = selectedL1 || '';
-      fillL2(initial.l2Id || '');
-    }
-
-    function fillL2(selectedL2 = '') {
-      const leyId = leyEl.value;
-      const l1Id = l1El.value;
-      if (!leyId || !l1Id) {
-        l2El.innerHTML = `<option value="">— Nivel 2 (opcional) —</option>`;
-        l2El.disabled = true;
-        fillArts(initial.artId || '');
-        return;
-      }
-      const l2s = App.getSeccionesByLey(leyId).filter((s) => s.nivel === 2 && s.parent_id === l1Id);
-      l2El.innerHTML =
-        `<option value="">— Todo el Nivel 1 —</option>` +
-        l2s.map((s) => `<option value="${s.id}">${App.esc(s.nombre)}</option>`).join('');
-      l2El.disabled = !l2s.length;
-      l2El.value = selectedL2 || '';
-      fillArts(initial.artId || '');
-    }
-
-    function fillArts(selectedArt = '') {
-      const leyId = leyEl.value;
-      if (!leyId) {
-        artEl.innerHTML = `<option value="">— Artículo (opcional) —</option>`;
-        artEl.disabled = true;
-        return;
-      }
-      let arts = App.getArticulosByLey(leyId);
-      const activeSec = l2El.value || l1El.value;
-      if (activeSec) {
-        const valid = new Set(App.getSeccionDescendantIds(activeSec));
-        arts = arts.filter((a) => valid.has(a.seccion_id));
-      }
-      artEl.innerHTML =
-        `<option value="">— Sin artículo concreto —</option>` +
-        arts
-          .map((a) => `<option value="${a.id}">Art. ${App.esc(a.numero)}${a.titulo_articulo ? ' — ' + App.esc(a.titulo_articulo) : ''}</option>`)
-          .join('');
-      artEl.disabled = !arts.length;
-      artEl.value = selectedArt || '';
-    }
-
-    leyEl.value = initial.leyId || '';
-    fillL1(initial.l1Id || '');
-    // Limpiar initial para cambios manuales posteriores
-    initial = {};
-
-    leyEl.addEventListener('change', () => {
-      fillL1('');
-      onChange?.();
-    });
-    l1El.addEventListener('change', () => {
-      fillL2('');
-      onChange?.();
-    });
-    l2El.addEventListener('change', () => {
-      fillArts('');
-      onChange?.();
-    });
-    artEl.addEventListener('change', () => onChange?.());
-  }
-
-  /* ==================== VISTA: BANCO DE TESTS ==================== */
-  Tests.renderBank = () => {
-    const el = document.getElementById('view-tests');
-    const f = Tests.filters;
-
-    const filtered = App.state.preguntas.filter((q) => {
-      if (f.leyId && getQuestionLeyId(q) !== f.leyId) return false;
-      if (f.l2Id) {
-        const secId = getQuestionSeccionId(q);
-        if (secId !== f.l2Id) return false;
-      } else if (f.l1Id) {
-        const valid = new Set(App.getSeccionDescendantIds(f.l1Id));
-        if (!valid.has(getQuestionSeccionId(q))) return false;
-      }
-      if (f.artId && q.articulo_id !== f.artId) return false;
-      if (f.search) {
-        const txt = `${q.enunciado} ${q.opcion_a} ${q.opcion_b} ${q.opcion_c} ${q.opcion_d}`.toLowerCase();
-        if (!txt.includes(f.search.toLowerCase())) return false;
-      }
-      return true;
-    });
-
-    el.innerHTML = `
-      <div class="page-header">
-        <div>
-          <h1 class="page-title">Banco de Tests</h1>
-          <p class="page-subtitle">${filtered.length} de ${App.state.preguntas.length} preguntas</p>
-        </div>
-        <div class="header-actions">
-          <button class="btn btn-primary" id="btn-launch-filtered" ${!filtered.length ? 'disabled' : ''}>▶ Practicar filtradas (${filtered.length})</button>
-          <button class="btn" id="btn-new-q">+ Nueva pregunta</button>
-          <button class="btn" id="btn-import-q">📥 Importar Excel</button>
-        </div>
-      </div>
-
-      <div class="card" style="margin-bottom:16px;">
-        <div class="filter-bar">
-          <div>
-            <label class="field-label">Ley</label>
-            <select id="flt-ley"></select>
-          </div>
-          <div>
-            <label class="field-label">Nivel 1</label>
-            <select id="flt-l1"></select>
-          </div>
-          <div>
-            <label class="field-label">Nivel 2</label>
-            <select id="flt-l2"></select>
-          </div>
-          <div>
-            <label class="field-label">Artículo</label>
-            <select id="flt-art"></select>
-          </div>
-          <div>
-            <label class="field-label">Buscar texto</label>
-            <input type="text" id="flt-search" value="${App.esc(f.search)}" placeholder="Palabra clave...">
-          </div>
-        </div>
-      </div>
-
-      ${
-        !filtered.length
-          ? `<div class="card" style="text-align:center; padding:34px; color:var(--text-muted);">
-              No hay preguntas que coincidan con este filtro.
-            </div>`
-          : `<div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Enunciado y vínculo</th>
-                    <th style="width:75px;">Resp.</th>
-                    <th style="width:110px;">Historial</th>
-                    <th style="width:90px;">Acción</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${filtered
-                    .map(
-                      (q) => `
-                    <tr>
-                      <td>
-                        <div style="font-weight:500;">${App.esc(q.enunciado)}</div>
-                        <div style="font-size:12px; color:var(--text-muted); margin-top:3px;">${App.esc(formatQuestionLink(q))}</div>
-                      </td>
-                      <td><span class="badge st-dominado">${App.esc(q.correcta)}</span></td>
-                      <td style="font-size:12.5px;">✅ ${q.aciertos || 0} / ❌ ${q.fallos || 0}</td>
-                      <td><button class="btn btn-xs" data-edit-q="${q.id}">Editar</button></td>
-                    </tr>`
-                    )
-                    .join('')}
-                </tbody>
-              </table>
-            </div>`
-      }
-    `;
-
-    bindCascadeSelects({
-      leyEl: el.querySelector('#flt-ley'),
-      l1El: el.querySelector('#flt-l1'),
-      l2El: el.querySelector('#flt-l2'),
-      artEl: el.querySelector('#flt-art'),
-      initial: { leyId: f.leyId, l1Id: f.l1Id, l2Id: f.l2Id, artId: f.artId },
-      onChange: () => {
-        Tests.filters.leyId = el.querySelector('#flt-ley').value;
-        Tests.filters.l1Id = el.querySelector('#flt-l1').value;
-        Tests.filters.l2Id = el.querySelector('#flt-l2').value;
-        Tests.filters.artId = el.querySelector('#flt-art').value;
-        Tests.renderBank();
-      }
-    });
-
-    el.querySelector('#flt-search').addEventListener('input', (e) => {
-      Tests.filters.search = e.target.value;
-      Tests.renderBank();
-    });
-
-    el.querySelector('#btn-new-q').addEventListener('click', () => Tests.openQuestionModal(null));
-    el.querySelector('#btn-import-q').addEventListener('click', openImportQuestionsModal);
-    el.querySelector('#btn-launch-filtered').addEventListener('click', () => {
-      Tests.openLauncher({ scope: 'custom', customQuestions: filtered, title: 'Preguntas filtradas' });
-    });
-
-    el.querySelectorAll('[data-edit-q]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const q = App.state.preguntas.find((x) => x.id === btn.dataset.editQ);
-        if (q) Tests.openQuestionModal(q);
-      });
-    });
+  stopTestTimer();
+  ui.activeTest = {
+    items, idx: 0, answers: {}, revealed: {}, startedAt: Date.now(), elapsedSec: 0,
+    finished: false, reviewFilter: 'all', config: cfg
   };
-
-  /* ==================== MODAL: CREAR / EDITAR PREGUNTA (CON CASCADA) ==================== */
-  Tests.openQuestionModal = (q) => {
-    const isEdit = Boolean(q);
-    const cur = q || { correcta: 'A' };
-    const initLey = getQuestionLeyId(cur);
-    const secPath = getSeccionPath(getQuestionSeccionId(cur));
-
-    const subtemaOpts =
-      `<option value="">— Ningún subtema —</option>` +
-      App.state.oposiciones
-        .map((o) => {
-          const subs = App.getSubtemasByOpo(o.id);
-          if (!subs.length) return '';
-          return `<optgroup label="${App.esc(o.nombre)}">
-            ${subs.map((s) => `<option value="${s.id}" ${cur.subtema_id === s.id ? 'selected' : ''}>T.${App.esc(s.tema_num)} — ${App.esc(s.titulo)}</option>`).join('')}
-          </optgroup>`;
-        })
-        .join('');
-
-    App.openModal({
-      title: isEdit ? 'Editar pregunta de test' : 'Nueva pregunta de test',
-      size: 'modal-lg',
-      bodyHtml: `
-        <form id="form-q">
-          <div class="card" style="background:var(--surface-alt); padding:12px; margin-bottom:14px;">
-            <div style="font-size:12.5px; font-weight:700; margin-bottom:8px;">Vincular a Ley / Sección / Artículo</div>
-            <div class="form-grid">
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="field-label">Ley</label>
-                <select id="q-ley"></select>
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="field-label">Nivel 1 (opcional)</label>
-                <select id="q-l1"></select>
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="field-label">Nivel 2 (opcional)</label>
-                <select id="q-l2"></select>
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="field-label">Artículo (opcional)</label>
-                <select id="q-art"></select>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="field-label">Vincular a Subtema (opcional, para preguntas teóricas sin artículo)</label>
-            <select id="q-subtema">${subtemaOpts}</select>
-          </div>
-
-          <div class="form-group">
-            <label class="field-label">Enunciado *</label>
-            <textarea name="enunciado" rows="3" required>${App.esc(cur.enunciado || '')}</textarea>
-          </div>
-
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="field-label">Opción A *</label>
-              <input type="text" name="opcion_a" required value="${App.esc(cur.opcion_a || '')}">
-            </div>
-            <div class="form-group">
-              <label class="field-label">Opción B *</label>
-              <input type="text" name="opcion_b" required value="${App.esc(cur.opcion_b || '')}">
-            </div>
-            <div class="form-group">
-              <label class="field-label">Opción C *</label>
-              <input type="text" name="opcion_c" required value="${App.esc(cur.opcion_c || '')}">
-            </div>
-            <div class="form-group">
-              <label class="field-label">Opción D *</label>
-              <input type="text" name="opcion_d" required value="${App.esc(cur.opcion_d || '')}">
-            </div>
-          </div>
-
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="field-label">Respuesta correcta *</label>
-              <select name="correcta">
-                ${['A', 'B', 'C', 'D'].map((l) => `<option value="${l}" ${cur.correcta === l ? 'selected' : ''}>${l}</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="field-label">Explicación / Feedback al fallar</label>
-              <input type="text" name="explicacion_fallo" value="${App.esc(cur.explicacion_fallo || '')}" placeholder="Ej. Plazo de 3 meses según art. 21.3">
-            </div>
-          </div>
-        </form>
-      `,
-      footerHtml: `
-        ${isEdit ? `<button type="button" class="btn btn-danger" id="btn-del-q" style="margin-right:auto;">Eliminar</button>` : ''}
-        <button type="button" class="btn" id="btn-cancel-q">Cancelar</button>
-        <button type="button" class="btn btn-primary" id="btn-save-q">Guardar</button>
-      `
-    });
-
-    bindCascadeSelects({
-      leyEl: document.getElementById('q-ley'),
-      l1El: document.getElementById('q-l1'),
-      l2El: document.getElementById('q-l2'),
-      artEl: document.getElementById('q-art'),
-      initial: { leyId: initLey, l1Id: secPath.l1Id, l2Id: secPath.l2Id, artId: cur.articulo_id || '' }
-    });
-
-    document.getElementById('btn-cancel-q').addEventListener('click', App.closeModal);
-    document.getElementById('btn-del-q')?.addEventListener('click', async () => {
-      if (!confirm('¿Eliminar esta pregunta?')) return;
-      const { error } = await App.sb.from('preguntas_test').delete().eq('id', q.id);
-      if (error) return App.toast(`Error: ${error.message}`, 'error');
-      App.closeModal();
-      await App.reloadAll();
-      Tests.renderBank();
-      App.toast('Pregunta eliminada', 'success');
-    });
-
-    document.getElementById('btn-save-q').addEventListener('click', async () => {
-      const fd = new FormData(document.getElementById('form-q'));
-      const ley_id = document.getElementById('q-ley').value || null;
-      const l1 = document.getElementById('q-l1').value || null;
-      const l2 = document.getElementById('q-l2').value || null;
-      const articulo_id = document.getElementById('q-art').value || null;
-      const subtema_id = document.getElementById('q-subtema').value || null;
-
-      let seccion_id = l2 || l1 || null;
-      if (!seccion_id && articulo_id) {
-        const art = App.state.articulos.find((a) => a.id === articulo_id);
-        if (art?.seccion_id) seccion_id = art.seccion_id;
-      }
-
-      const payload = {
-        ley_id,
-        seccion_id,
-        articulo_id,
-        subtema_id,
-        enunciado: String(fd.get('enunciado') || '').trim(),
-        opcion_a: String(fd.get('opcion_a') || '').trim(),
-        opcion_b: String(fd.get('opcion_b') || '').trim(),
-        opcion_c: String(fd.get('opcion_c') || '').trim(),
-        opcion_d: String(fd.get('opcion_d') || '').trim(),
-        correcta: String(fd.get('correcta') || 'A').toUpperCase(),
-        explicacion_fallo: String(fd.get('explicacion_fallo') || '').trim()
-      };
-
-      if (!payload.enunciado || !payload.opcion_a || !payload.opcion_b || !payload.opcion_c || !payload.opcion_d) {
-        return App.toast('Rellena el enunciado y las 4 opciones', 'error');
-      }
-
-      const { error } = isEdit
-        ? await App.sb.from('preguntas_test').update(payload).eq('id', q.id)
-        : await App.sb.from('preguntas_test').insert(payload);
-
-      if (error) return App.toast(`Error al guardar: ${error.message}`, 'error');
-      App.closeModal();
-      await App.reloadAll();
-      Tests.renderBank();
-      App.toast('Pregunta guardada', 'success');
-    });
-  };
-
-  /* ==================== IMPORTADOR EXCEL DE PREGUNTAS ==================== */
-  function openImportQuestionsModal() {
-    App.openModal({
-      title: 'Importar preguntas desde Excel / CSV',
-      bodyHtml: `
-        <p style="font-size:13px; color:var(--text-muted); margin-top:0;">
-          Columnas: <strong>Enunciado, A, B, C, D, Correcta</strong> (A/B/C/D), y opcionalmente <strong>Explicacion, Ley</strong> (nombre corto), <strong>Seccion</strong> y <strong>Articulo</strong> (número).
-        </p>
-        <div class="form-group">
-          <button type="button" class="btn btn-sm" id="btn-dl-q-tpl">⬇ Descargar plantilla Excel</button>
-        </div>
-        <div class="form-group">
-          <label class="field-label">Archivo (.xlsx / .csv)</label>
-          <input type="file" id="file-q-xlsx" accept=".xlsx,.xls,.csv">
-        </div>
-      `,
-      footerHtml: `
-        <button type="button" class="btn" id="btn-cancel-qimp">Cancelar</button>
-        <button type="button" class="btn btn-primary" id="btn-run-qimp">Importar</button>
-      `
-    });
-
-    document.getElementById('btn-cancel-qimp').addEventListener('click', App.closeModal);
-    document.getElementById('btn-dl-q-tpl').addEventListener('click', () => {
-      const ws = XLSX.utils.json_to_sheet([
-        {
-          Enunciado: '¿En qué artículo de la CE se reconoce la igualdad ante la ley?',
-          A: 'Artículo 10',
-          B: 'Artículo 14',
-          C: 'Artículo 15',
-          D: 'Artículo 18',
-          Correcta: 'B',
-          Explicacion: 'Art. 14 CE',
-          Ley: 'CE 1978',
-          Seccion: '',
-          Articulo: '14'
-        }
-      ]);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Preguntas');
-      XLSX.writeFile(wb, 'plantilla_tests.xlsx');
-    });
-
-    document.getElementById('btn-run-qimp').addEventListener('click', async () => {
-      const file = document.getElementById('file-q-xlsx').files[0];
-      if (!file) return App.toast('Selecciona un archivo', 'error');
-      const data = await file.arrayBuffer();
-      const wb = XLSX.read(data);
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-
-      const toInsert = rows
-        .map((r) => {
-          const leyStr = String(r.Ley || r.ley || '').trim().toLowerCase();
-          const ley = leyStr
-            ? App.state.leyes.find(
-                (l) => (l.nombre_corto || '').toLowerCase() === leyStr || (l.nombre || '').toLowerCase() === leyStr
-              )
-            : null;
-          const artStr = String(r.Articulo ?? r.Artículo ?? r.articulo ?? '').trim().toLowerCase();
-          const art = ley && artStr ? App.getArticulosByLey(ley.id).find((a) => String(a.numero).toLowerCase() === artStr) : null;
-          const secStr = String(r.Seccion || r.Sección || r.seccion || '').trim().toLowerCase();
-          const sec = ley && secStr ? App.getSeccionesByLey(ley.id).find((s) => s.nombre.toLowerCase() === secStr) : null;
-
-          const corr = String(r.Correcta || r.correcta || 'A').trim().toUpperCase();
-          return {
-            ley_id: ley?.id || null,
-            seccion_id: sec?.id || art?.seccion_id || null,
-            articulo_id: art?.id || null,
-            enunciado: String(r.Enunciado || r.enunciado || '').trim(),
-            opcion_a: String(r.A ?? r.opcion_a ?? '').trim(),
-            opcion_b: String(r.B ?? r.opcion_b ?? '').trim(),
-            opcion_c: String(r.C ?? r.opcion_c ?? '').trim(),
-            opcion_d: String(r.D ?? r.opcion_d ?? '').trim(),
-            correcta: ['A', 'B', 'C', 'D'].includes(corr) ? corr : 'A',
-            explicacion_fallo: String(r.Explicacion || r.Explicación || r.explicacion_fallo || '').trim()
-          };
-        })
-        .filter((q) => q.enunciado && q.opcion_a && q.opcion_b && q.opcion_c && q.opcion_d);
-
-      if (!toInsert.length) return App.toast('No se encontraron preguntas válidas en el archivo', 'error');
-      const { error } = await App.sb.from('preguntas_test').insert(toInsert);
-      if (error) return App.toast(`Error al importar: ${error.message}`, 'error');
-      App.closeModal();
-      await App.reloadAll();
-      Tests.renderBank();
-      App.toast(`${toInsert.length} preguntas importadas`, 'success');
-    });
-  }
-
-  /* ==================== CONFIGURADOR Y EJECUTOR DE TESTS ==================== */
-  Tests.openLauncher = (opts) => {
-    const isOpo = opts.scope === 'oposicion';
-    const subs = isOpo ? App.getSubtemasByOpo(opts.opoId) : [];
-    const bloques = [...new Set(subs.map((s) => s.bloque || 'General'))];
-    const temas = [...new Set(subs.map((s) => s.tema_num))].sort((a, b) => a - b);
-
-    App.openModal({
-      title: 'Configurar Test',
-      bodyHtml: `
-        ${
-          isOpo
-            ? `<div class="form-grid" style="margin-bottom:12px;">
-                <div class="form-group" style="margin-bottom:0;">
-                  <label class="field-label">Filtrar por Bloque</label>
-                  <select id="launch-bloque">
-                    <option value="">Todos los bloques</option>
-                    ${bloques.map((b) => `<option value="${App.esc(b)}">${App.esc(b)}</option>`).join('')}
-                  </select>
-                </div>
-                <div class="form-group" style="margin-bottom:0;">
-                  <label class="field-label">Filtrar por Tema</label>
-                  <select id="launch-tema">
-                    <option value="">Todos los temas</option>
-                    ${temas.map((t) => `<option value="${t}">Tema ${t}</option>`).join('')}
-                  </select>
-                </div>
-              </div>`
-            : ''
-        }
-
-        <div id="launch-count-info" style="padding:10px 12px; background:var(--primary-soft); color:var(--primary-hover); border-radius:6px; font-size:13.5px; font-weight:600; margin-bottom:14px;"></div>
-
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="field-label">Modo</label>
-            <select id="launch-mode">
-              <option value="estudio">Estudio (corrección inmediata)</option>
-              <option value="examen">Examen (nota al final)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="field-label">Penalización por fallo</label>
-            <select id="launch-penalty">
-              <option value="0.3333">Resta 1/3 (-0,33)</option>
-              <option value="0.25">Resta 1/4 (-0,25)</option>
-              <option value="0.5">Resta 1/2 (-0,50)</option>
-              <option value="0">Sin penalización</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="field-label">Número máximo de preguntas</label>
-            <input type="number" id="launch-limit" min="1" value="25">
-          </div>
-          <div class="form-group" style="display:flex; align-items:flex-end; padding-bottom:6px;">
-            <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; cursor:pointer;">
-              <input type="checkbox" id="launch-only-failed" style="width:auto;">
-              Solo preguntas falladas
-            </label>
-          </div>
-        </div>
-      `,
-      footerHtml: `
-        <button type="button" class="btn" id="btn-cancel-launch">Cancelar</button>
-        <button type="button" class="btn btn-primary" id="btn-start-test">Empezar Test</button>
-      `
-    });
-
-    function getPool() {
-      let pool =
-        opts.scope === 'custom'
-          ? [...opts.customQuestions]
-          : collectQuestionsForScope({
-              ...opts,
-              bloque: document.getElementById('launch-bloque')?.value || '',
-              temaNum: document.getElementById('launch-tema')?.value || ''
-            });
-      if (document.getElementById('launch-only-failed').checked) {
-        pool = pool.filter((q) => (q.fallos || 0) > 0);
-      }
-      return pool;
+  testTimerInterval = setInterval(() => {
+    if (ui.activeTest && !ui.activeTest.finished) {
+      ui.activeTest.elapsedSec = Math.floor((Date.now() - ui.activeTest.startedAt) / 1000);
+      const tEl = document.getElementById('test-timer-display');
+      if (tEl) tEl.textContent = formatDuration(ui.activeTest.elapsedSec);
     }
+  }, 1000);
+  render();
+}
 
-    function updateCounter() {
-      const pool = getPool();
-      const box = document.getElementById('launch-count-info');
-      const startBtn = document.getElementById('btn-start-test');
-      box.textContent = pool.length
-        ? `${pool.length} pregunta${pool.length === 1 ? '' : 's'} disponible${pool.length === 1 ? '' : 's'}.`
-        : 'No hay preguntas disponibles para esta selección.';
-      startBtn.disabled = !pool.length;
-    }
+function renderActiveTest(container) {
+  const t = ui.activeTest;
+  const item = t.items[t.idx];
+  const q = item.q;
+  const chosen = t.answers[q.id];
+  const isRevealed = Boolean(t.revealed[q.id]);
+  const pct = Math.round(((t.idx + 1) / t.items.length) * 100);
 
-    document.getElementById('launch-bloque')?.addEventListener('change', updateCounter);
-    document.getElementById('launch-tema')?.addEventListener('change', updateCounter);
-    document.getElementById('launch-only-failed').addEventListener('change', updateCounter);
-    updateCounter();
-
-    document.getElementById('btn-cancel-launch').addEventListener('click', App.closeModal);
-    document.getElementById('btn-start-test').addEventListener('click', () => {
-      const pool = getPool();
-      if (!pool.length) return;
-      const limit = Math.max(1, parseInt(document.getElementById('launch-limit').value, 10) || pool.length);
-      const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, limit);
-
-      Tests.session = {
-        questions: shuffled,
-        mode: document.getElementById('launch-mode').value,
-        penalty: parseFloat(document.getElementById('launch-penalty').value) || 0,
-        index: 0,
-        answers: {},
-        finished: false,
-        returnView: App.state.currentView
-      };
-      App.closeModal();
-      App.showView('test-runner');
-    });
-  };
-
-  async function recordQuestionStat(q, isCorrect) {
-    const payload = {
-      aciertos: (q.aciertos || 0) + (isCorrect ? 1 : 0),
-      fallos: (q.fallos || 0) + (isCorrect ? 0 : 1),
-      ultima_vez: new Date().toISOString()
-    };
-    q.aciertos = payload.aciertos;
-    q.fallos = payload.fallos;
-    await App.sb.from('preguntas_test').update(payload).eq('id', q.id);
-  }
-
-  Tests.renderRunner = () => {
-    const el = document.getElementById('view-test-runner');
-    const s = Tests.session;
-    if (!s || !s.questions.length) return App.showView('tests');
-
-    if (s.finished) {
-      let ok = 0;
-      let bad = 0;
-      let blank = 0;
-      const failedList = [];
-
-      s.questions.forEach((q) => {
-        const ans = s.answers[q.id];
-        if (!ans) blank++;
-        else if (ans === q.correcta) ok++;
-        else {
-          bad++;
-          failedList.push(q);
-        }
-      });
-
-      const net = Math.max(0, ok - bad * s.penalty);
-      const score10 = ((net / s.questions.length) * 10).toFixed(2);
-
-      el.innerHTML = `
-        <div class="page-header">
-          <h1 class="page-title">Resultado del Test</h1>
-          <div class="header-actions">
-            ${failedList.length ? `<button class="btn btn-primary" id="btn-retry-failed">↻ Repetir solo fallos (${failedList.length})</button>` : ''}
-            <button class="btn" id="btn-exit-test">Salir</button>
-          </div>
-        </div>
-
-        <div class="info-strip">
-          <div class="info-pill"><div class="k">Nota sobre 10</div><div class="v" style="font-size:20px; color:var(--primary);">${score10}</div></div>
-          <div class="info-pill"><div class="k">Aciertos</div><div class="v" style="color:var(--success);">${ok}</div></div>
-          <div class="info-pill"><div class="k">Fallos</div><div class="v" style="color:var(--danger);">${bad}</div></div>
-          <div class="info-pill"><div class="k">En blanco</div><div class="v">${blank}</div></div>
-        </div>
-
-        ${s.questions
-          .map((q, idx) => {
-            const ans = s.answers[q.id];
-            const isOk = ans === q.correcta;
-            const opts = { A: q.opcion_a, B: q.opcion_b, C: q.opcion_c, D: q.opcion_d };
-            return `
-            <div class="card" style="margin-bottom:12px; border-left:4px solid ${!ans ? '#94a3b8' : isOk ? 'var(--success)' : 'var(--danger)'};">
-              <div style="font-weight:600; margin-bottom:6px;">${idx + 1}. ${App.esc(q.enunciado)}</div>
-              <div style="font-size:13px; color:var(--text-muted); margin-bottom:6px;">
-                Tu respuesta: <strong>${ans ? `${ans}) ${App.esc(opts[ans])}` : 'En blanco'}</strong> •
-                Correcta: <strong style="color:var(--success);">${q.correcta}) ${App.esc(opts[q.correcta])}</strong>
-              </div>
-              ${q.explicacion_fallo ? `<div style="font-size:13px; background:var(--surface-alt); padding:8px 10px; border-radius:6px;">💡 ${App.esc(q.explicacion_fallo)}</div>` : ''}
-              ${q.articulo_id ? `<div style="margin-top:8px;"><button class="btn btn-xs" data-review-art="${q.articulo_id}">📖 Abrir artículo</button></div>` : ''}
-            </div>`;
-          })
-          .join('')}
-      `;
-
-      el.querySelector('#btn-exit-test').addEventListener('click', () => App.showView(s.returnView || 'tests'));
-      el.querySelector('#btn-retry-failed')?.addEventListener('click', () => {
-        Tests.session = { ...s, questions: failedList, index: 0, answers: {}, finished: false };
-        Tests.renderRunner();
-      });
-      el.querySelectorAll('[data-review-art]').forEach((b) => {
-        b.addEventListener('click', () => App.openArticuloModal(b.dataset.reviewArt));
-      });
-      return;
-    }
-
-    const q = s.questions[s.index];
-    const picked = s.answers[q.id];
-    const isStudyRevealed = s.mode === 'estudio' && Boolean(picked);
-    const opts = [
-      ['A', q.opcion_a],
-      ['B', q.opcion_b],
-      ['C', q.opcion_c],
-      ['D', q.opcion_d]
-    ];
-
-    el.innerHTML = `
-      <div class="page-header">
-        <div>
-          <h1 class="page-title">Pregunta ${s.index + 1} de ${s.questions.length}</h1>
-          <p class="page-subtitle">${App.esc(formatQuestionLink(q))}</p>
-        </div>
-        <div class="header-actions">
-          <button class="btn btn-sm" id="btn-finish-now">Finalizar y corregir</button>
-          <button class="btn btn-ghost btn-sm" id="btn-abort-test">Salir</button>
+  container.innerHTML = `
+    <div class="max-w-3xl mx-auto">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <button onclick="confirmAbortTest()" class="text-xs font-semibold text-slate-500 hover:text-rose-600">✕ Salir del test</button>
+        <div class="flex items-center gap-3 text-xs font-semibold">
+          <span class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800">Pregunta ${t.idx + 1} / ${t.items.length}</span>
+          <span id="test-timer-display" class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono">${formatDuration(t.elapsedSec)}</span>
         </div>
       </div>
 
-      <div class="progress-bar" style="margin-bottom:18px;">
-        <div class="progress-fill" style="width:${Math.round(((s.index + 1) / s.questions.length) * 100)}%;"></div>
+      <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mb-6">
+        <div class="h-full bg-blue-600 transition-all" style="width:${pct}%"></div>
       </div>
 
-      <div class="card">
-        <div style="font-size:16.5px; font-weight:600; margin-bottom:16px;">${App.esc(q.enunciado)}</div>
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xs">
+        <h2 class="text-base sm:text-lg font-bold leading-snug mb-5">${esc(q.enunciado)}</h2>
 
-        ${opts
-          .map(([letter, text]) => {
-            let cls = '';
-            if (isStudyRevealed) {
-              if (letter === q.correcta) cls = 'correct';
-              else if (letter === picked) cls = 'wrong';
-            } else if (letter === picked) {
-              cls = 'selected';
+        <div class="space-y-2.5">
+          ${item.options.map((opt, i) => {
+            const letter = ['A','B','C','D'][i];
+            let style = 'border-slate-200 dark:border-slate-700 hover:border-blue-500';
+            if (isRevealed) {
+              if (opt.key === q.correcta) style = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100';
+              else if (chosen === opt.key) style = 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100';
+            } else if (chosen === opt.key) {
+              style = 'border-blue-600 bg-blue-50 dark:bg-blue-950/40';
             }
             return `
-            <button type="button" class="test-option ${cls}" data-pick="${letter}" ${isStudyRevealed ? 'disabled' : ''}>
-              <span class="opt-letter">${letter}</span>
-              <span>${App.esc(text)}</span>
-            </button>`;
-          })
-          .join('')}
+              <button onclick="selectTestOption('${q.id}', '${opt.key}')" ${isRevealed ? 'disabled' : ''}
+                class="w-full text-left p-3.5 rounded-2xl border-2 text-sm transition flex items-start gap-3 ${style}">
+                <span class="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs font-bold shrink-0">${letter}</span>
+                <span>${esc(opt.text)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
 
-        ${
-          isStudyRevealed
-            ? `<div style="margin-top:12px; padding:12px; border-radius:6px; background:${picked === q.correcta ? 'var(--success-soft)' : 'var(--danger-soft)'}; font-size:13.5px;">
-                <strong>${picked === q.correcta ? '✅ ¡Correcto!' : `❌ Incorrecto. La correcta es la ${q.correcta}.`}</strong>
-                ${q.explicacion_fallo ? `<div style="margin-top:4px;">${App.esc(q.explicacion_fallo)}</div>` : ''}
-                ${q.articulo_id ? `<div style="margin-top:8px;"><button class="btn btn-xs" id="btn-open-q-art">📖 Consultar artículo</button></div>` : ''}
-              </div>`
-            : ''
-        }
+        ${isRevealed ? `
+          <div class="mt-5 p-4 rounded-2xl ${chosen === q.correcta ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900' : 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900'} border text-xs space-y-2">
+            <div class="font-bold text-sm">${chosen === q.correcta ? '✓ ¡Correcto!' : '✕ Incorrecto'}</div>
+            ${q.explicacion_fallo ? `<p class="text-slate-700 dark:text-slate-300 leading-relaxed">${esc(q.explicacion_fallo)}</p>` : ''}
+            ${q.articulo_id ? `<button onclick="openArticleQuickModal('${q.articulo_id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-semibold">📖 Ver artículo</button>` : ''}
+          </div>
+        ` : ''}
 
-        <div style="display:flex; justify-content:space-between; margin-top:18px; gap:10px;">
-          <button class="btn" id="btn-prev-q" ${s.index === 0 ? 'disabled' : ''}>← Anterior</button>
-          ${
-            s.index < s.questions.length - 1
-              ? `<button class="btn btn-primary" id="btn-next-q">Siguiente →</button>`
-              : `<button class="btn btn-primary" id="btn-finish-last">Corregir test</button>`
-          }
+        <div class="flex items-center justify-between gap-2 mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <button onclick="ui.activeTest.idx--; render()" ${t.idx === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold disabled:opacity-35">← Anterior</button>
+          <div class="flex gap-2">
+            ${t.config.mode === 'examen' && chosen ? `<button onclick="delete ui.activeTest.answers['${q.id}']; render()" class="px-3 py-2 rounded-xl text-xs text-slate-500 hover:underline">Dejar en blanco</button>` : ''}
+            ${t.idx < t.items.length - 1
+              ? `<button onclick="ui.activeTest.idx++; render()" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Siguiente →</button>`
+              : `<button onclick="finishActiveTest()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Finalizar y corregir</button>`}
+          </div>
         </div>
       </div>
-    `;
+    </div>
+  `;
+}
 
-    el.querySelectorAll('[data-pick]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const letter = btn.dataset.pick;
-        if (s.mode === 'examen' && s.answers[q.id] === letter) {
-          delete s.answers[q.id];
-          return Tests.renderRunner();
-        }
-        s.answers[q.id] = letter;
-        if (s.mode === 'estudio') {
-          await recordQuestionStat(q, letter === q.correcta);
-        }
-        Tests.renderRunner();
-      });
-    });
+async function selectTestOption(qId, optKey) {
+  const t = ui.activeTest;
+  if (!t || t.revealed[qId]) return;
+  t.answers[qId] = optKey;
+  if (t.config.mode === 'inmediata') {
+    t.revealed[qId] = true;
+    const q = db.preguntas_test.find(x => x.id === qId);
+    if (q) {
+      const ok = optKey === q.correcta;
+      try {
+        await dbUpdate('preguntas_test', q.id, {
+          aciertos: (q.aciertos || 0) + (ok ? 1 : 0),
+          fallos: (q.fallos || 0) + (ok ? 0 : 1),
+          ultima_vez: new Date().toISOString()
+        });
+      } catch (_) {}
+    }
+  }
+  render();
+}
 
-    el.querySelector('#btn-open-q-art')?.addEventListener('click', () => App.openArticuloModal(q.articulo_id));
-    el.querySelector('#btn-prev-q').addEventListener('click', () => {
-      s.index--;
-      Tests.renderRunner();
-    });
-    el.querySelector('#btn-next-q')?.addEventListener('click', () => {
-      s.index++;
-      Tests.renderRunner();
-    });
+async function finishActiveTest() {
+  const t = ui.activeTest;
+  stopTestTimer();
+  t.finished = true;
 
-    const finishTest = async () => {
-      if (s.mode === 'examen') {
-        for (const item of s.questions) {
-          const ans = s.answers[item.id];
-          if (ans) await recordQuestionStat(item, ans === item.correcta);
-        }
-      }
-      s.finished = true;
-      Tests.renderRunner();
-    };
+  if (t.config.mode === 'examen') {
+    for (const item of t.items) {
+      const ans = t.answers[item.q.id];
+      if (!ans) continue;
+      const ok = ans === item.q.correcta;
+      try {
+        await dbUpdate('preguntas_test', item.q.id, {
+          aciertos: (item.q.aciertos || 0) + (ok ? 1 : 0),
+          fallos: (item.q.fallos || 0) + (ok ? 0 : 1),
+          ultima_vez: new Date().toISOString()
+        });
+      } catch (_) {}
+    }
+  }
+  render();
+}
 
-    el.querySelector('#btn-finish-now').addEventListener('click', finishTest);
-    el.querySelector('#btn-finish-last')?.addEventListener('click', finishTest);
-    el.querySelector('#btn-abort-test').addEventListener('click', () => App.showView(s.returnView || 'tests'));
+function confirmAbortTest() {
+  confirmDialog('Salir del test', '¿Quieres abandonar el test actual?', () => {
+    stopTestTimer();
+    ui.activeTest = null;
+    render();
+  });
+}
+
+function renderTestResults(container) {
+  const t = ui.activeTest;
+  let aciertos = 0, fallos = 0, blanco = 0;
+  const failedQuestions = [];
+
+  t.items.forEach(item => {
+    const ans = t.answers[item.q.id];
+    if (!ans) blanco++;
+    else if (ans === item.q.correcta) aciertos++;
+    else { fallos++; failedQuestions.push(item.q); }
+  });
+
+  const neta = Math.max(0, aciertos - (fallos * t.config.penalty));
+  const nota10 = t.items.length ? ((neta / t.items.length) * 10).toFixed(2) : '0.00';
+
+  const visibleItems = t.reviewFilter === 'failed'
+    ? t.items.filter(it => t.answers[it.q.id] && t.answers[it.q.id] !== it.q.correcta)
+    : t.items;
+
+  container.innerHTML = `
+    <div class="max-w-4xl mx-auto space-y-6">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 text-center">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Resultado del Test · ${formatDuration(t.elapsedSec)}</div>
+        <div class="text-5xl font-bold mt-2 ${parseFloat(nota10) >= 5 ? 'text-emerald-600' : 'text-rose-600'}">${nota10} <span class="text-xl text-slate-400">/ 10</span></div>
+        <div class="text-xs text-slate-500 mt-1">Puntuación neta: ${neta.toFixed(2)} / ${t.items.length} (penalización -${t.config.penalty})</div>
+
+        <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mt-5 text-xs">
+          <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold">✓ ${aciertos} Aciertos</div>
+          <div class="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-bold">✕ ${fallos} Fallos</div>
+          <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold">— ${blanco} Blanco</div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-2 mt-6">
+          <button onclick="ui.activeTest=null; render()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Volver a Tests</button>
+          ${failedQuestions.length > 0 ? `<button onclick="repeatFailedQuestions()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Repetir solo las falladas (${failedQuestions.length})</button>` : ''}
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Revisión</h3>
+        <div class="flex gap-1.5">
+          <button onclick="ui.activeTest.reviewFilter='all'; render()" class="px-3 py-1 rounded-xl text-xs font-semibold ${t.reviewFilter === 'all' ? 'bg-slate-900 text-white dark:bg-blue-600' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">Todas (${t.items.length})</button>
+          <button onclick="ui.activeTest.reviewFilter='failed'; render()" class="px-3 py-1 rounded-xl text-xs font-semibold ${t.reviewFilter === 'failed' ? 'bg-rose-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">Solo falladas (${fallos})</button>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        ${visibleItems.map((it, idx) => {
+          const ans = t.answers[it.q.id];
+          const ok = ans === it.q.correcta;
+          const optMap = { A: it.q.opcion_a, B: it.q.opcion_b, C: it.q.opcion_c, D: it.q.opcion_d };
+          return `
+            <div class="bg-white dark:bg-slate-900 border ${!ans ? 'border-slate-200 dark:border-slate-800' : (ok ? 'border-emerald-300 dark:border-emerald-800' : 'border-rose-300 dark:border-rose-800')} rounded-2xl p-4 text-xs space-y-2">
+              <div class="font-bold text-sm">${idx + 1}. ${esc(it.q.enunciado)}</div>
+              <div>Tu respuesta: <strong class="${!ans ? 'text-slate-400' : (ok ? 'text-emerald-600' : 'text-rose-600')}">${ans ? esc(optMap[ans]) : 'En blanco'}</strong></div>
+              ${!ok ? `<div>Correcta: <strong class="text-emerald-600">${esc(optMap[it.q.correcta])}</strong></div>` : ''}
+              ${it.q.explicacion_fallo ? `<div class="text-slate-500 dark:text-slate-400">${esc(it.q.explicacion_fallo)}</div>` : ''}
+              ${it.q.articulo_id ? `<button onclick="openArticleQuickModal('${it.q.articulo_id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">📖 Ver artículo</button>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function repeatFailedQuestions() {
+  const t = ui.activeTest;
+  const failed = t.items.filter(it => t.answers[it.q.id] && t.answers[it.q.id] !== it.q.correcta).map(it => it.q);
+  startConfiguredTest(failed);
+}
+
+// ============================================================================
+// BANCO DE PREGUNTAS E IMPORTADOR MASIVO (EXCEL / CSV / PEGAR)
+// ============================================================================
+function renderQuestionBank(container) {
+  const qNorm = norm(ui.bankSearch);
+  const bankSecs = ui.bankFilterLeyId ? getLeySecciones(ui.bankFilterLeyId) : [];
+  const bankL1s = bankSecs.filter(s => s.nivel === 1);
+  const bankL2s = ui.bankFilterSecL1Id ? bankSecs.filter(s => s.nivel === 2 && s.parent_id === ui.bankFilterSecL1Id) : [];
+
+  const filtered = db.preguntas_test.filter(q => {
+    if (qNorm && !norm(q.enunciado).includes(qNorm) && !norm(q.explicacion_fallo).includes(qNorm)) return false;
+    if (ui.bankFilterLeyId && getQuestionLeyId(q) !== ui.bankFilterLeyId) return false;
+    if (ui.bankFilterSecL2Id) {
+      if (getQuestionSeccionId(q) !== ui.bankFilterSecL2Id) return false;
+    } else if (ui.bankFilterSecL1Id) {
+      const validSecs = new Set(getSeccionDescendantIds(ui.bankFilterSecL1Id));
+      if (!validSecs.has(getQuestionSeccionId(q))) return false;
+    }
+    if (ui.bankFilterOpoId) {
+      const subs = db.temario_subtemas.filter(s => s.oposicion_id === ui.bankFilterOpoId).map(s => s.id);
+      const validIds = new Set(collectQuestionsForSubtemas(subs).map(x => x.id));
+      if (!validIds.has(q.id)) return false;
+    }
+    return true;
+  });
+
+  container.innerHTML = `
+    <div class="flex flex-wrap gap-2 mb-4">
+      <input type="search" value="${esc(ui.bankSearch)}" oninput="ui.bankSearch=this.value; render()" placeholder="Buscar pregunta..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs" />
+      <select onchange="ui.bankFilterOpoId=this.value; render()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+        <option value="">Todas las oposiciones</option>
+        ${db.oposiciones.map(o => `<option value="${o.id}" ${ui.bankFilterOpoId === o.id ? 'selected' : ''}>${esc(o.nombre)}</option>`).join('')}
+      </select>
+      <select onchange="ui.bankFilterLeyId=this.value; ui.bankFilterSecL1Id=''; ui.bankFilterSecL2Id=''; render()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+        <option value="">Todas las leyes</option>
+        ${db.leyes.map(l => `<option value="${l.id}" ${ui.bankFilterLeyId === l.id ? 'selected' : ''}>${esc(l.nombre_corto || l.nombre)}</option>`).join('')}
+      </select>
+      ${bankL1s.length ? `
+        <select onchange="ui.bankFilterSecL1Id=this.value; ui.bankFilterSecL2Id=''; render()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+          <option value="">Todos los Nivel 1</option>
+          ${bankL1s.map(s => `<option value="${s.id}" ${ui.bankFilterSecL1Id === s.id ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('')}
+        </select>
+      ` : ''}
+      ${bankL2s.length ? `
+        <select onchange="ui.bankFilterSecL2Id=this.value; render()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+          <option value="">Todos los Nivel 2</option>
+          ${bankL2s.map(s => `<option value="${s.id}" ${ui.bankFilterSecL2Id === s.id ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('')}
+        </select>
+      ` : ''}
+    </div>
+
+    <div class="space-y-2.5">
+      ${filtered.length === 0 ? `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 text-center text-sm text-slate-500">No hay preguntas que coincidan.</div>` : filtered.map(q => {
+        const leyId = getQuestionLeyId(q);
+        const ley = leyId ? db.leyes.find(l => l.id === leyId) : null;
+        const secId = getQuestionSeccionId(q);
+        const secPath = getSeccionPath(secId);
+        const art = q.articulo_id ? db.articulos.find(a => a.id === q.articulo_id) : null;
+        const sub = q.subtema_id ? db.temario_subtemas.find(s => s.id === q.subtema_id) : null;
+        return `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-semibold text-sm">${esc(q.enunciado)}</div>
+              <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-slate-500">
+                <span class="font-bold text-emerald-600">Correcta: ${esc(q.correcta)}</span>
+                <span>· ✓ ${q.aciertos || 0} / ✕ ${q.fallos || 0}</span>
+                ${ley ? `<span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200">${esc(ley.nombre_corto || ley.nombre)}${art ? ' · Art. ' + esc(art.numero) : ''}</span>` : ''}
+                ${secPath.label ? `<span class="px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300">${esc(secPath.label)}</span>` : ''}
+                ${sub ? `<span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${esc(sub.titulo)}</span>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openQuestionModal('${q.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">Editar</button>
+              <button onclick="confirmDeleteQuestion('${q.id}')" class="px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs">Borrar</button>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function openQuestionModal(qId = null, prefill = {}) {
+  const q = qId ? db.preguntas_test.find(x => x.id === qId) : {};
+  const initLeyId = prefill.leyId || getQuestionLeyId(q) || '';
+  const initSecId = prefill.seccionId || getQuestionSeccionId(q) || '';
+  const initSecPath = getSeccionPath(initSecId);
+  const initArtId = prefill.articuloId || q.articulo_id || '';
+  const initSub = q.subtema_id ? db.temario_subtemas.find(s => s.id === q.subtema_id) : null;
+  const initOpoId = prefill.opoId || initSub?.oposicion_id || '';
+  const initSubId = prefill.subtemaId || q.subtema_id || '';
+
+  openModal(qId ? 'Editar pregunta' : 'Nueva pregunta de test', `
+    <form onsubmit="saveQuestionForm(event, '${qId || ''}')" class="space-y-3">
+      <div>
+        <label class="block text-xs font-semibold mb-1">Enunciado *</label>
+        <textarea name="enunciado" required rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">${esc(q.enunciado || '')}</textarea>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <input name="opcion_a" required value="${esc(q.opcion_a || '')}" placeholder="Opción A *" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+        <input name="opcion_b" required value="${esc(q.opcion_b || '')}" placeholder="Opción B *" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+        <input name="opcion_c" required value="${esc(q.opcion_c || '')}" placeholder="Opción C *" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+        <input name="opcion_d" required value="${esc(q.opcion_d || '')}" placeholder="Opción D *" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Correcta *</label>
+          <select name="correcta" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+            ${['A','B','C','D'].map(l => `<option value="${l}" ${(q.correcta || 'A') === l ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold mb-1">Explicación (opcional)</label>
+          <input name="explicacion_fallo" value="${esc(q.explicacion_fallo || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold">Vincular a Ley / Sección / Artículo</label>
+          <select id="q-ley-sel" onchange="fillQSecL1Select(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+            <option value="">Sin ley</option>
+            ${db.leyes.map(l => `<option value="${l.id}" ${l.id === initLeyId ? 'selected' : ''}>${esc(l.nombre_corto || l.nombre)}</option>`).join('')}
+          </select>
+          <select id="q-l1-sel" onchange="fillQSecL2Select(document.getElementById('q-ley-sel').value, this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs disabled:opacity-50"></select>
+          <select id="q-l2-sel" onchange="fillQArtSelect(document.getElementById('q-ley-sel').value, document.getElementById('q-l1-sel').value, this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs disabled:opacity-50"></select>
+          <select id="q-art-sel" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs disabled:opacity-50"></select>
+        </div>
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold">Vincular a Oposición / Subtema</label>
+          <select id="q-opo-sel" onchange="fillQSubSelect(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+            <option value="">Sin subtema directo</option>
+            ${db.oposiciones.map(o => `<option value="${o.id}" ${o.id === initOpoId ? 'selected' : ''}>${esc(o.nombre)}</option>`).join('')}
+          </select>
+          <select id="q-sub-sel" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"></select>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Guardar</button>
+      </div>
+    </form>
+  `, 'max-w-2xl');
+
+  fillQSecL1Select(initLeyId, initSecPath.l1Id, initSecPath.l2Id, initArtId);
+  fillQSubSelect(initOpoId, initSubId);
+}
+
+function fillQSecL1Select(leyId, selectedL1 = '', selectedL2 = '', selectedArt = '') {
+  const l1Sel = document.getElementById('q-l1-sel');
+  if (!l1Sel) return;
+  const l1s = leyId ? getLeySecciones(leyId).filter(s => s.nivel === 1) : [];
+  l1Sel.innerHTML = `<option value="">Sin sección Nivel 1 (toda la ley)</option>` +
+    l1s.map(s => `<option value="${s.id}" ${s.id === selectedL1 ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('');
+  l1Sel.disabled = !leyId || !l1s.length;
+  fillQSecL2Select(leyId, selectedL1, selectedL2, selectedArt);
+}
+
+function fillQSecL2Select(leyId, l1Id = '', selectedL2 = '', selectedArt = '') {
+  const l2Sel = document.getElementById('q-l2-sel');
+  if (!l2Sel) return;
+  const l2s = (leyId && l1Id) ? getLeySecciones(leyId).filter(s => s.nivel === 2 && s.parent_id === l1Id) : [];
+  l2Sel.innerHTML = `<option value="">Sin sección Nivel 2</option>` +
+    l2s.map(s => `<option value="${s.id}" ${s.id === selectedL2 ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('');
+  l2Sel.disabled = !l1Id || !l2s.length;
+  fillQArtSelect(leyId, l1Id, selectedL2, selectedArt);
+}
+
+function fillQArtSelect(leyId, l1Id = '', l2Id = '', selectedId = '') {
+  const sel = document.getElementById('q-art-sel');
+  if (!sel) return;
+  let arts = leyId ? db.articulos.filter(a => a.ley_id === leyId).sort((a, b) => a.numero_orden - b.numero_orden) : [];
+  const activeSec = l2Id || l1Id;
+  if (activeSec) {
+    const validSecs = new Set(getSeccionDescendantIds(activeSec));
+    arts = arts.filter(a => validSecs.has(a.seccion_id) || a.id === selectedId);
+  }
+  sel.innerHTML = `<option value="">Sin artículo concreto</option>` +
+    arts.map(a => `<option value="${a.id}" ${a.id === selectedId ? 'selected' : ''}>Artículo ${esc(a.numero)}</option>`).join('');
+  sel.disabled = !leyId || !arts.length;
+}
+
+function fillQSubSelect(opoId, selectedId = '') {
+  const sel = document.getElementById('q-sub-sel');
+  if (!sel) return;
+  const subs = opoId ? db.temario_subtemas.filter(s => s.oposicion_id === opoId) : [];
+  sel.innerHTML = `<option value="">Sin subtema</option>` +
+    subs.map(s => `<option value="${s.id}" ${s.id === selectedId ? 'selected' : ''}>${esc(s.bloque)} #${esc(s.tema_num)} · ${esc(s.titulo)}</option>`).join('');
+}
+
+async function saveQuestionForm(e, qId) {
+  e.preventDefault();
+  const raw = Object.fromEntries(new FormData(e.target).entries());
+  const ley_id = document.getElementById('q-ley-sel')?.value || null;
+  const l1Id = document.getElementById('q-l1-sel')?.value || null;
+  const l2Id = document.getElementById('q-l2-sel')?.value || null;
+  const articulo_id = document.getElementById('q-art-sel')?.value || null;
+  const subtema_id = document.getElementById('q-sub-sel')?.value || null;
+
+  let seccion_id = l2Id || l1Id || null;
+  if (!seccion_id && articulo_id) {
+    const art = db.articulos.find(a => a.id === articulo_id);
+    if (art?.seccion_id) seccion_id = art.seccion_id;
+  }
+
+  const payload = {
+    enunciado: String(raw.enunciado || '').trim(),
+    opcion_a: String(raw.opcion_a || '').trim(),
+    opcion_b: String(raw.opcion_b || '').trim(),
+    opcion_c: String(raw.opcion_c || '').trim(),
+    opcion_d: String(raw.opcion_d || '').trim(),
+    correcta: String(raw.correcta || 'A').trim().toUpperCase(),
+    explicacion_fallo: String(raw.explicacion_fallo || '').trim(),
+    ley_id,
+    seccion_id,
+    articulo_id,
+    subtema_id
   };
-})();
+
+  try {
+    if (qId) await dbUpdate('preguntas_test', qId, payload);
+    else await dbInsert('preguntas_test', payload);
+    closeModal();
+    showToast('Pregunta guardada', 'success');
+    render();
+  } catch (_) {}
+}
+
+function confirmDeleteQuestion(qId) {
+  confirmDialog('Borrar pregunta', '¿Eliminar esta pregunta del banco?', async () => {
+    await dbDelete('preguntas_test', qId);
+    render();
+  });
+}
+
+function downloadTestsExcelTemplate() {
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([
+    ['Enunciado', 'A', 'B', 'C', 'D', 'Correcta', 'Explicacion', 'Articulo_Num'],
+    ['¿Cuál es la forma política del Estado español?', 'República', 'Monarquía parlamentaria', 'Estado federal', 'Confederación', 'B', 'Art. 1.3 CE', '1']
+  ]);
+  XLSX.utils.book_append_sheet(wb, ws, 'Tests');
+  XLSX.writeFile(wb, 'plantilla_tests.xlsx');
+}
+
+function openImportQuestionsModal() {
+  openModal('Importar preguntas (Excel / CSV / Pegar)', `
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs text-slate-500">Columnas: <strong>Enunciado, A, B, C, D, Correcta, Explicacion, Articulo_Num</strong></p>
+        <button onclick="downloadTestsExcelTemplate()" class="text-xs font-semibold text-blue-600 underline">Descargar plantilla Excel de Tests</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Ley destino (opcional)</label>
+          <select id="imp-q-ley" onchange="fillImpQSeccion(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+            <option value="">Ninguna</option>
+            ${db.leyes.map(l => `<option value="${l.id}">${esc(l.nombre_corto || l.nombre)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Sección destino (opcional)</label>
+          <select id="imp-q-sec" disabled class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs disabled:opacity-50">
+            <option value="">Ninguna</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Subtema destino (opcional)</label>
+          <select id="imp-q-sub" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+            <option value="">Ninguno</option>
+            ${db.temario_subtemas.map(s => {
+              const o = db.oposiciones.find(x => x.id === s.oposicion_id);
+              return `<option value="${s.id}">${esc(o?.nombre || '')} · #${esc(s.tema_num)} ${esc(s.titulo)}</option>`;
+            }).join('')}
+          </select>
+        </div>
+      </div>
+
+      <input type="file" accept=".xlsx,.xls,.csv" onchange="handleQuestionsExcelFile(event)" class="block w-full text-xs" />
+      <textarea id="imp-q-ta" rows="7" oninput="updateImportQuestionsPreview()" placeholder="Pega filas separadas por tabulador (desde Excel/Sheets)..." class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
+
+      <div id="imp-q-preview" class="text-xs font-semibold text-blue-600 dark:text-blue-400">0 preguntas detectadas</div>
+
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
+        <button onclick="runImportQuestions()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Importar lote</button>
+      </div>
+    </div>
+  `, 'max-w-2xl');
+}
+
+function fillImpQSeccion(leyId) {
+  const sel = document.getElementById('imp-q-sec');
+  if (!sel) return;
+  const secs = leyId ? getLeySecciones(leyId) : [];
+  sel.innerHTML = leyId && secs.length
+    ? renderSeccionSelectOptions(leyId)
+    : '<option value="">Ninguna</option>';
+  sel.disabled = !leyId || !secs.length;
+}
+
+function handleQuestionsExcelFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+      const lines = rows.filter(r => r && r.length >= 6 && norm(r[0]) !== 'enunciado').map(r => r.slice(0, 8).map(c => String(c ?? '').replace(/\t/g, ' ')).join('\t'));
+      document.getElementById('imp-q-ta').value = lines.join('\n');
+      updateImportQuestionsPreview();
+    } catch (_) { showToast('No se pudo leer el archivo', 'error'); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseQuestionsTextarea() {
+  const raw = document.getElementById('imp-q-ta')?.value || '';
+  const leyId = document.getElementById('imp-q-ley')?.value || null;
+  const secId = document.getElementById('imp-q-sec')?.value || null;
+  const subId = document.getElementById('imp-q-sub')?.value || null;
+  const artMap = new Map(
+    (leyId ? db.articulos.filter(a => a.ley_id === leyId) : []).map(a => [String(a.numero).toLowerCase(), a])
+  );
+
+  const rows = [];
+  raw.split(/\r?\n/).forEach(line => {
+    const clean = line.trim();
+    if (!clean) return;
+    const p = clean.includes('\t') ? clean.split('\t') : clean.split(';');
+    if (p.length < 6 || norm(p[0]) === 'enunciado') return;
+    const corr = String(p[5] || '').trim().toUpperCase();
+    if (!['A','B','C','D'].includes(corr)) return;
+    const artNum = String(p[7] || '').trim().toLowerCase();
+    const matchedArt = (leyId && artNum && artMap.has(artNum)) ? artMap.get(artNum) : null;
+    rows.push({
+      enunciado: p[0].trim(),
+      opcion_a: p[1].trim(),
+      opcion_b: p[2].trim(),
+      opcion_c: p[3].trim(),
+      opcion_d: p[4].trim(),
+      correcta: corr,
+      explicacion_fallo: (p[6] || '').trim(),
+      ley_id: leyId || null,
+      seccion_id: secId || matchedArt?.seccion_id || null,
+      articulo_id: matchedArt ? matchedArt.id : null,
+      subtema_id: subId || null
+    });
+  });
+  return rows;
+}
+
+function updateImportQuestionsPreview() {
+  const rows = parseQuestionsTextarea();
+  const el = document.getElementById('imp-q-preview');
+  if (el) el.textContent = `${rows.length} pregunta(s) válida(s) detectada(s)`;
+}
+
+async function runImportQuestions() {
+  const rows = parseQuestionsTextarea();
+  if (!rows.length) { showToast('No hay preguntas válidas para importar', 'warn'); return; }
+  try {
+    await dbInsert('preguntas_test', rows);
+    closeModal();
+    showToast(`${rows.length} preguntas importadas`, 'success');
+    render();
+  } catch (_) {}
+}
