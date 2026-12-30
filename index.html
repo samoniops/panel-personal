@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Panel Personal</title>
 
-  <!-- Meta tags PWA para iPhone / iPad -->
+  <!-- PWA Meta Tags para macOS / iPad / iPhone -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Panel Personal" />
   <meta name="theme-color" content="#f8fafc" id="meta-theme-color" />
-  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M10 10h12v2.5H10zm0 5h12v2.5H10zm0 5h8v2.5h-8z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M9 10h14v2H9zm0 5h14v2H9zm0 5h9v2H9z' fill='%23fff'/%3E%3C/svg%3E" />
 
   <!-- Tipografía Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS CDN -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -30,21 +30,34 @@
     };
   </script>
 
-  <!-- Supabase JS v2 & SheetJS CDN -->
+  <!-- Supabase JS v2 & SheetJS -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-    .safe-top { padding-top: env(safe-area-inset-top); }
+
+    /* Corrección de zoom automático en Safari iOS (iPhone/iPad) */
+    @media (max-width: 768px) {
+      input, select, textarea { font-size: 16px !important; }
+    }
+
+    /* Sombreado alterno cálido por número de tema (#) */
     .tema-odd { background-color: #fefce8; }
     .tema-even { background-color: #fef08a80; }
     .dark .tema-odd { background-color: rgba(250, 204, 21, 0.05); }
-    .dark .tema-even { background-color: rgba(250, 204, 21, 0.13); }
+    .dark .tema-even { background-color: rgba(250, 204, 21, 0.14); }
     .tema-odd:hover, .tema-even:hover { filter: brightness(0.97); }
-    .dark .tema-odd:hover, .dark .tema-even:hover { filter: brightness(1.14); }
+    .dark .tema-odd:hover, .dark .tema-even:hover { filter: brightness(1.15); }
+
+    /* Scrollbar discreta y área segura iOS */
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    .safe-top { padding-top: env(safe-area-inset-top); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Réplica de Google para el botón de emergencia */
     #panic-screen { font-family: Arial, sans-serif; }
   </style>
 </head>
@@ -65,16 +78,14 @@
       <div id="panic-google-logo" class="text-[72px] sm:text-[88px] font-normal tracking-[-3px] mb-6 cursor-default">
         <span style="color:#4285F4">G</span><span style="color:#EA4335">o</span><span style="color:#FBBC05">o</span><span style="color:#4285F4">g</span><span style="color:#34A853">l</span><span style="color:#EA4335">e</span>
       </div>
-      <form onsubmit="fakeGoogleSearch(event)" class="w-full max-w-[584px] flex flex-col items-center">
-        <div class="w-full flex items-center border border-[#dfe1e5] hover:shadow-md focus-within:shadow-md rounded-full px-4 py-2.5 bg-white">
-          <svg class="w-5 h-5 text-[#9aa0a6] mr-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/></svg>
-          <input id="panic-search-input" type="text" class="w-full outline-none text-[16px] text-[#202124] bg-transparent" autocomplete="off" />
-        </div>
-        <div class="flex gap-3 mt-7">
-          <button type="submit" class="bg-[#f8f9fa] border border-[#f8f9fa] hover:border-[#dadce0] hover:shadow-sm text-[#3c4043] text-[14px] px-4 py-2 rounded">Buscar con Google</button>
-          <button type="submit" class="bg-[#f8f9fa] border border-[#f8f9fa] hover:border-[#dadce0] hover:shadow-sm text-[#3c4043] text-[14px] px-4 py-2 rounded">Voy a tener suerte</button>
-        </div>
+      <form onsubmit="fakeGoogleSearch(event)" class="w-full max-w-[584px] flex items-center border border-[#dfe1e5] hover:shadow-md focus-within:shadow-md rounded-full px-4 py-2.5 bg-white">
+        <svg class="w-5 h-5 text-[#9aa0a6] mr-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/></svg>
+        <input id="panic-search-input" type="text" class="w-full outline-none text-[16px] text-[#202124] bg-transparent" autocomplete="off" />
       </form>
+      <div class="flex gap-3 mt-7">
+        <button onclick="fakeGoogleSearch()" class="bg-[#f8f9fa] border border-[#f8f9fa] hover:border-[#dadce0] hover:shadow-sm text-[#3c4043] text-[14px] px-4 py-2 rounded">Buscar con Google</button>
+        <button onclick="fakeGoogleSearch()" class="bg-[#f8f9fa] border border-[#f8f9fa] hover:border-[#dadce0] hover:shadow-sm text-[#3c4043] text-[14px] px-4 py-2 rounded">Voy a tener suerte</button>
+      </div>
     </div>
 
     <div class="bg-[#f2f2f2] text-[#70757a] text-[14px]">
@@ -91,86 +102,82 @@
   </div>
 
   <!-- ==================== TOASTS, MODALES Y LIGHTBOX ==================== -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[120] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
   <div id="modal-root"></div>
   <div id="lightbox-root"></div>
 
-  <!-- ==================== PANTALLA DE ACCESO PRIVADO (NEUTRA) ==================== -->
-  <div id="auth-screen" class="hidden min-h-screen flex flex-col bg-gradient-to-br from-slate-100 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-    <!-- Botones discretos arriba a la derecha también en el login -->
-    <div class="flex justify-end items-center gap-2 p-4 safe-top">
-      <button onclick="toggleTheme()" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400" title="Cambiar tema">
-        <svg class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>
-        <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>
-      </button>
-      <button onclick="activatePanic()" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" title="Modo discreto (doble Esc)">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/></svg>
-      </button>
-    </div>
-
-    <div class="flex-1 flex items-center justify-center p-4 -mt-12">
-      <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-xl p-7 sm:p-8">
-        <div class="flex flex-col items-center text-center mb-6">
-          <div class="w-12 h-12 rounded-2xl bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center shadow-sm mb-3">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+  <!-- ==================== PANTALLA DE ACCESO PRIVADO ==================== -->
+  <div id="auth-screen" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-white to-slate-200/70 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-xl p-7 sm:p-8">
+      <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">P</div>
+          <div>
+            <h1 class="text-xl font-bold tracking-tight">Panel Personal</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Acceso privado sincronizado</p>
           </div>
-          <h1 class="text-xl font-bold tracking-tight">Panel Personal</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Acceso privado</p>
+        </div>
+        <button onclick="toggleTheme()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" title="Cambiar tema">🌓</button>
+      </div>
+
+      <form id="auth-login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div id="sb-creds-fields" class="hidden space-y-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Project URL (Supabase)</label>
+            <input id="login-sb-url" type="url" placeholder="https://tuproyecto.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Publishable Key</label>
+            <input id="login-sb-key" type="password" placeholder="sb_publishable_... o eyJ..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
         </div>
 
-        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
-          <!-- Campos de conexión (ocultos automáticamente si las constantes están rellenas) -->
-          <div id="connection-fields-wrapper" class="space-y-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Project URL</label>
-              <input id="login-sb-url" type="url" placeholder="https://tuproyecto.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Publishable Key</label>
-              <input id="login-sb-key" type="password" placeholder="sb_publishable_... o eyJ..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-            </div>
-          </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Correo electrónico</label>
+          <input id="login-email" type="email" required autocomplete="email" placeholder="tu@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Contraseña</label>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
 
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Correo electrónico</label>
-            <input id="login-email" type="email" required autocomplete="email" placeholder="nombre@ejemplo.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Contraseña</label>
-            <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-          </div>
+        <div id="login-error" class="hidden text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 p-3 rounded-xl"></div>
 
-          <div id="login-error" class="hidden text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 p-3 rounded-xl"></div>
+        <button id="login-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:opacity-90 text-white font-semibold text-sm transition">
+          Iniciar sesión
+        </button>
 
-          <button id="login-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:opacity-90 text-white font-semibold text-sm transition">
-            Iniciar sesión
+        <div id="toggle-creds-wrap" class="hidden text-center pt-1">
+          <button type="button" onclick="toggleManualCredsFields()" class="text-xs text-slate-400 hover:text-blue-600 underline">
+            Configurar URL / Key manualmente
           </button>
-        </form>
-      </div>
+        </div>
+      </form>
     </div>
   </div>
 
-  <!-- ==================== APLICACIÓN PRINCIPAL (SOLO AUTENTICADO) ==================== -->
+  <!-- ==================== APLICACIÓN PRINCIPAL ==================== -->
   <div id="app-shell" class="hidden min-h-screen flex flex-col">
     <header class="sticky top-0 z-40 safe-top bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 sm:gap-4 min-w-0">
+        <div class="flex items-center gap-2 sm:gap-5 min-w-0">
           <button onclick="navigate('oposiciones')" class="flex items-center gap-2 font-bold text-base tracking-tight shrink-0">
             <span class="w-8 h-8 rounded-xl bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center text-sm">P</span>
-            <span class="hidden sm:inline">Panel Personal</span>
+            <span class="hidden md:inline">Panel Personal</span>
           </button>
 
-          <nav class="flex items-center gap-1 overflow-x-auto">
-            <button data-nav="oposiciones" onclick="navigate('oposiciones')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Inicio</button>
-            <button data-nav="leyes" onclick="navigate('leyes')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Biblioteca de Leyes</button>
+          <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <button data-nav="oposiciones" onclick="navigate('oposiciones')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Oposiciones</button>
+            <button data-nav="leyes" onclick="navigate('leyes')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Leyes</button>
             <button data-nav="comparar" onclick="navigate('comparar')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Comparador</button>
+            <button data-nav="tests" onclick="navigate('tests')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Tests</button>
           </nav>
         </div>
 
-        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <span id="sync-indicator" class="hidden md:inline-flex items-center text-[11px] text-slate-400 mr-1"></span>
-          <button onclick="exportBackupJson()" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300" title="Descargar copia de seguridad JSON">
-            Backup JSON
+        <div class="flex items-center gap-1 shrink-0">
+          <span id="sync-indicator" class="hidden lg:inline-flex items-center text-[11px] text-slate-400 mr-2"></span>
+          <button onclick="exportBackupJson()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300" title="Exportar copia de seguridad (.json)">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
           </button>
           <button onclick="toggleTheme()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300" title="Cambiar tema claro/oscuro">
             <svg class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>
@@ -179,8 +186,8 @@
           <button onclick="activatePanic()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" title="Modo discreto (doble Esc)">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/></svg>
           </button>
-          <button onclick="logout()" class="px-2.5 py-1.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold text-rose-600 dark:text-rose-400" title="Cerrar sesión">
-            Salir
+          <button onclick="confirmLogout()" class="p-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-500 hover:text-rose-600" title="Cerrar sesión">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/></svg>
           </button>
         </div>
       </div>
@@ -190,19 +197,18 @@
   </div>
 
 <script>
-// =========================================================================
-// CONFIGURACIÓN FIJA DE SUPABASE (Pega tus dos claves entre las comillas)
-// =========================================================================
-const SUPABASE_URL = "https://prvqtislcmcuukvssdlf.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_W3iU5bYwLXWw2bub4iRPqQ_6jpk63kl";
+// ============================================================================
+// CONFIGURACIÓN DE SUPABASE (Pega aquí tus dos claves para no introducirlas)
+// ============================================================================
+const SUPABASE_URL = ""; // Pega aquí tu Project URL
+const SUPABASE_PUBLISHABLE_KEY = ""; // Pega aquí tu Publishable Key
 
-// =========================================================================
-// ESTADO GLOBAL (SIN MODO DEMO NI DATOS DE EJEMPLO)
-// =========================================================================
+// ============================================================================
+// ESTADO GLOBAL
+// ============================================================================
 let sb = null;
 let currentUser = null;
 
-const STATE_ORDER = ['sin_tocar', 'leido', 'resumido', 'dominado', 'revisar'];
 const STATE_META = {
   sin_tocar: { label: 'Sin tocar', badge: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', cell: 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700' },
   leido:     { label: 'Leído',     badge: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200', cell: 'bg-amber-100 hover:bg-amber-200 text-amber-900 dark:bg-amber-900/60 dark:hover:bg-amber-800/70 dark:text-amber-100 border-amber-300 dark:border-amber-700' },
@@ -210,6 +216,8 @@ const STATE_META = {
   dominado:  { label: 'Dominado',  badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200', cell: 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-600' },
   revisar:   { label: 'Revisar',   badge: 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200', cell: 'bg-rose-500 hover:bg-rose-600 text-white border-rose-600' }
 };
+
+const CYCLE_STATES = ['sin_tocar', 'leido', 'resumido', 'dominado'];
 
 const TAG_COLORS = {
   'Investigando': 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200',
@@ -230,7 +238,7 @@ const db = {
 };
 
 const ui = {
-  view: 'oposiciones', // oposiciones | oposicion | estudiar | articulo | leyes | ley_detalle | comparar
+  view: 'oposiciones', // oposiciones | oposicion | estudiar | articulo | leyes | ley_detalle | comparar | tests
   filterTag: 'Todas',
   currentOpoId: null,
   currentSubtemaId: null,
@@ -239,18 +247,39 @@ const ui = {
   articleNavContext: [],
   articleReturnView: 'estudiar',
   editMode: false,
-  unlinkModeLeyId: null,
   temarioSearch: '',
   openBloques: {},
   compareIds: [],
-  compareSearch: ''
+  compareSearch: '',
+  // Estado Módulo de Tests
+  testsTab: 'lanzar', // lanzar | banco
+  bankSearch: '',
+  bankFilterLeyId: '',
+  bankFilterOpoId: '',
+  testConfig: {
+    scopeType: 'all', // all | oposicion | ley
+    opoId: '',
+    bloque: '',
+    temaNum: '',
+    subtemaId: '',
+    leyId: '',
+    articuloId: '',
+    filterMode: 'all', // all | failed | most_failed | unseen
+    quantity: '20', // 10 | 20 | 30 | 50 | all
+    mode: 'inmediata', // inmediata | examen
+    penalty: 0.25, // 0 | 0.25 | 0.33 | 0.5
+    shuffleQuestions: true,
+    shuffleOptions: true
+  },
+  activeTest: null // { items, idx, answers, revealed, startedAt, elapsedSec, finished, reviewFilter, config }
 };
 
+let testTimerInterval = null;
 let editingOfficialText = false;
 
-// =========================================================================
+// ============================================================================
 // UTILIDADES
-// =========================================================================
+// ============================================================================
 function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 }
@@ -287,11 +316,25 @@ function parseRangeInput(str) {
         }
       }
     } else if (!seen.has(p)) {
-      seen.add(p);
-      out.push(p);
+      seen.add(p); out.push(p);
     }
   });
   return out;
+}
+
+function formatDuration(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function shuffleArr(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 }
 
 function showToast(msg, type = 'info') {
@@ -305,7 +348,7 @@ function showToast(msg, type = 'info') {
   el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
   el.textContent = msg;
   document.getElementById('toast-container').appendChild(el);
-  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
 }
 
 function setSyncStatus(text) {
@@ -319,7 +362,7 @@ function closeModal() {
 
 function openModal(title, bodyHtml, maxWidth = 'max-w-xl') {
   document.getElementById('modal-root').innerHTML = `
-    <div class="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="if(event.target===this) closeModal()">
+    <div class="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="if(event.target===this) closeModal()">
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl w-full ${maxWidth} max-h-[90vh] flex flex-col overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <h3 class="font-bold text-base">${title}</h3>
@@ -345,9 +388,9 @@ function confirmDialog(title, message, onConfirm, danger = true) {
   };
 }
 
-// =========================================================================
+// ============================================================================
 // TEMA CLARO / OSCURO
-// =========================================================================
+// ============================================================================
 function initTheme() {
   const saved = localStorage.getItem('pp_theme');
   const dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -361,9 +404,9 @@ function toggleTheme() {
   document.getElementById('meta-theme-color').setAttribute('content', isDark ? '#020617' : '#f8fafc');
 }
 
-// =========================================================================
-// PANTALLA FALSA DE GOOGLE (BOTÓN DE EMERGENCIA)
-// =========================================================================
+// ============================================================================
+// BOTÓN DE EMERGENCIA (PANTALLA FALSA DE GOOGLE)
+// ============================================================================
 const ORIGINAL_TITLE = 'Panel Personal';
 const ORIGINAL_FAVICON = document.getElementById('dynamic-favicon').href;
 const GOOGLE_FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23EA4335' d='M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z'/%3E%3Cpath fill='%234285F4' d='M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z'/%3E%3Cpath fill='%23FBBC05' d='M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z'/%3E%3Cpath fill='%2334A853' d='M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z'/%3E%3C/svg%3E";
@@ -388,11 +431,12 @@ function fakeGoogleSearch(e) {
   if (e) e.preventDefault();
   const q = document.getElementById('panic-search-input').value.trim();
   window.location.href = q
-    ? 'https://www.google.es/search?q=' + encodeURIComponent(q)
-    : 'https://www.google.es';
+    ? 'https://www.google.com/search?q=' + encodeURIComponent(q)
+    : 'https://www.google.com';
 }
 
 document.getElementById('panic-google-logo').addEventListener('dblclick', deactivatePanic);
+
 document.addEventListener('keydown', e => {
   const panicVisible = !document.getElementById('panic-screen').classList.contains('hidden');
   if (panicVisible && e.key === 'Escape' && e.shiftKey) {
@@ -402,75 +446,158 @@ document.addEventListener('keydown', e => {
   }
   if (!panicVisible && e.key === 'Escape') {
     const now = Date.now();
-    if (now - lastEscTime < 600) {
+    if (now - lastEscTime < 500) {
       activatePanic();
       lastEscTime = 0;
     } else {
       lastEscTime = now;
     }
   }
-  if (!panicVisible && currentUser && ui.view === 'articulo' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+  // Atajo Cmd/Ctrl+S en vista de artículo para guardar explicación
+  if (!panicVisible && ui.view === 'articulo' && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    if (ui.currentArticuloId) saveExplicacion(ui.currentArticuloId);
+  }
+  // Flechas en vista de artículo
+  if (!panicVisible && ui.view === 'articulo' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
     if (e.key === 'ArrowLeft') navigateArticleStep(-1);
     if (e.key === 'ArrowRight') navigateArticleStep(1);
   }
 });
 
-// =========================================================================
-// AUTENTICACIÓN ESTRICTA CON SUPABASE
-// =========================================================================
-function hasHardcodedConfig() {
-  return Boolean(SUPABASE_URL.trim() && SUPABASE_PUBLISHABLE_KEY.trim());
-}
-
-function getEffectiveConfig() {
-  if (hasHardcodedConfig()) {
-    return { url: SUPABASE_URL.trim(), key: SUPABASE_PUBLISHABLE_KEY.trim() };
-  }
+// ============================================================================
+// CAPA DE DATOS SUPABASE (SIN .single() EN UPDATE/DELETE)
+// ============================================================================
+function getEffectiveCreds() {
+  const hardcoded = Boolean(SUPABASE_URL.trim() && SUPABASE_PUBLISHABLE_KEY.trim());
   return {
-    url: (localStorage.getItem('pp_sb_url') || '').trim(),
-    key: (localStorage.getItem('pp_sb_key') || '').trim()
+    hardcoded,
+    url: hardcoded ? SUPABASE_URL.trim() : (localStorage.getItem('pp_sb_url') || ''),
+    key: hardcoded ? SUPABASE_PUBLISHABLE_KEY.trim() : (localStorage.getItem('pp_sb_key') || '')
   };
 }
 
-function showLoginScreen() {
-  document.getElementById('app-shell').classList.add('hidden');
-  document.getElementById('auth-screen').classList.remove('hidden');
+async function dbInsert(table, rows) {
+  const arr = Array.isArray(rows) ? rows : [rows];
+  setSyncStatus('Guardando...');
+  const { data, error } = await sb.from(table).insert(arr).select();
+  if (error) {
+    setSyncStatus('Error');
+    showToast('Error al guardar: ' + error.message, 'error');
+    throw error;
+  }
+  setSyncStatus('Sincronizado');
+  db[table].push(...(data || []));
+  return data || [];
+}
 
-  const wrapper = document.getElementById('connection-fields-wrapper');
-  const urlInp = document.getElementById('login-sb-url');
-  const keyInp = document.getElementById('login-sb-key');
+async function dbUpdate(table, id, patch) {
+  setSyncStatus('Guardando...');
+  // NUNCA encadenar .single() tras .update()
+  const { data, error } = await sb.from(table).update(patch).eq('id', id).select();
+  if (error) {
+    setSyncStatus('Error');
+    showToast('Error al actualizar: ' + error.message, 'error');
+    throw error;
+  }
+  if (!data || data.length === 0) {
+    setSyncStatus('Error');
+    try { await sb.auth.getSession(); } catch (_) {}
+    showToast('Tu sesión ha caducado o el registro ya no existe. Recarga o inicia sesión de nuevo.', 'error');
+    throw new Error('0 rows updated');
+  }
+  setSyncStatus('Sincronizado');
+  const updated = data[0];
+  const idx = db[table].findIndex(x => x.id === id);
+  if (idx >= 0) db[table][idx] = updated;
+  return updated;
+}
 
-  if (hasHardcodedConfig()) {
-    wrapper.classList.add('hidden');
-    urlInp.required = false;
-    keyInp.required = false;
-  } else {
-    wrapper.classList.remove('hidden');
-    urlInp.required = true;
-    keyInp.required = true;
-    urlInp.value = localStorage.getItem('pp_sb_url') || '';
-    keyInp.value = localStorage.getItem('pp_sb_key') || '';
+async function dbDelete(table, id) {
+  setSyncStatus('Eliminando...');
+  const { data, error } = await sb.from(table).delete().eq('id', id).select();
+  if (error) {
+    setSyncStatus('Error');
+    showToast('Error al eliminar: ' + error.message, 'error');
+    throw error;
+  }
+  if (!data || data.length === 0) {
+    setSyncStatus('Error');
+    try { await sb.auth.getSession(); } catch (_) {}
+    showToast('Tu sesión ha caducado o el registro ya no existe. Recarga o inicia sesión de nuevo.', 'error');
+    throw new Error('0 rows deleted');
+  }
+  setSyncStatus('Sincronizado');
+  db[table] = db[table].filter(x => x.id !== id);
+  if (table === 'oposiciones' || table === 'leyes') {
+    await loadAllData();
   }
 }
 
+async function loadAllData() {
+  setSyncStatus('Cargando...');
+  const tables = [
+    'oposiciones', 'temario_subtemas', 'leyes', 'articulos',
+    'subtema_articulos', 'articulo_vinculos', 'preguntas_test', 'sinonimos_comparador'
+  ];
+  const results = await Promise.all(tables.map(t => sb.from(t).select('*')));
+  results.forEach((res, i) => {
+    if (res.error) showToast(`Error cargando ${tables[i]}: ${res.error.message}`, 'error');
+    else db[tables[i]] = res.data || [];
+  });
+  setSyncStatus('Sincronizado');
+}
+
+// ============================================================================
+// INICIALIZACIÓN Y AUTENTICACIÓN
+// ============================================================================
 async function initApp() {
   initTheme();
-  const { url, key } = getEffectiveConfig();
+  const { hardcoded, url, key } = getEffectiveCreds();
 
   if (url && key) {
     try {
       sb = window.supabase.createClient(url, key);
       const { data: { session } } = await sb.auth.getSession();
-      if (session && session.user) {
+      if (session) {
         currentUser = session.user;
-        await enterAuthenticatedApp();
+        await startAppShell();
         return;
       }
     } catch (e) {
       console.error(e);
     }
   }
-  showLoginScreen();
+  showAuthScreen();
+}
+
+function showAuthScreen() {
+  stopTestTimer();
+  document.getElementById('app-shell').classList.add('hidden');
+  document.getElementById('auth-screen').classList.remove('hidden');
+
+  const { hardcoded, url, key } = getEffectiveCreds();
+  const credsBox = document.getElementById('sb-creds-fields');
+  const toggleWrap = document.getElementById('toggle-creds-wrap');
+
+  if (hardcoded) {
+    credsBox.classList.add('hidden');
+    toggleWrap.classList.add('hidden');
+  } else {
+    document.getElementById('login-sb-url').value = url;
+    document.getElementById('login-sb-key').value = key;
+    if (url && key) {
+      credsBox.classList.add('hidden');
+      toggleWrap.classList.remove('hidden');
+    } else {
+      credsBox.classList.remove('hidden');
+      toggleWrap.classList.add('hidden');
+    }
+  }
+}
+
+function toggleManualCredsFields() {
+  document.getElementById('sb-creds-fields').classList.toggle('hidden');
 }
 
 async function handleLogin(e) {
@@ -479,38 +606,39 @@ async function handleLogin(e) {
   const btn = document.getElementById('login-submit-btn');
   errBox.classList.add('hidden');
 
-  let url = SUPABASE_URL.trim();
-  let key = SUPABASE_PUBLISHABLE_KEY.trim();
-  if (!hasHardcodedConfig()) {
-    url = document.getElementById('login-sb-url').value.trim();
-    key = document.getElementById('login-sb-key').value.trim();
-    if (!url.startsWith('http') || !key) {
-      errBox.textContent = 'Introduce una Project URL y una Publishable Key válidas.';
-      errBox.classList.remove('hidden');
-      return;
-    }
+  const { hardcoded } = getEffectiveCreds();
+  let url = hardcoded ? SUPABASE_URL.trim() : document.getElementById('login-sb-url').value.trim();
+  let key = hardcoded ? SUPABASE_PUBLISHABLE_KEY.trim() : document.getElementById('login-sb-key').value.trim();
+
+  if (!url.startsWith('http') || !key) {
+    errBox.textContent = 'Introduce una Project URL y una Publishable Key válidas.';
+    errBox.classList.remove('hidden');
+    document.getElementById('sb-creds-fields').classList.remove('hidden');
+    return;
+  }
+
+  if (!hardcoded) {
     localStorage.setItem('pp_sb_url', url);
     localStorage.setItem('pp_sb_key', key);
   }
 
-  const email = document.getElementById('login-email').value.trim();
-  const password = document.getElementById('login-password').value;
-
   btn.disabled = true;
-  btn.textContent = 'Verificando...';
+  btn.textContent = 'Conectando...';
 
   try {
     sb = window.supabase.createClient(url, key);
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error || !data.session) {
-      errBox.textContent = error ? error.message : 'No se pudo iniciar sesión.';
+    if (error) {
+      errBox.textContent = 'Credenciales incorrectas o error de conexión: ' + error.message;
       errBox.classList.remove('hidden');
-      return;
+    } else {
+      currentUser = data.user;
+      await startAppShell();
     }
-    currentUser = data.user;
-    await enterAuthenticatedApp();
   } catch (err) {
-    errBox.textContent = 'Error de conexión con el servidor.';
+    errBox.textContent = 'No se pudo conectar con Supabase. Revisa la URL y la clave.';
     errBox.classList.remove('hidden');
   } finally {
     btn.disabled = false;
@@ -518,73 +646,25 @@ async function handleLogin(e) {
   }
 }
 
-async function logout() {
-  closeModal();
-  if (sb) await sb.auth.signOut();
-  currentUser = null;
-  Object.keys(db).forEach(k => db[k] = []);
-  document.getElementById('login-password').value = '';
-  showLoginScreen();
+function confirmLogout() {
+  confirmDialog('Cerrar sesión', '¿Quieres cerrar tu sesión en este dispositivo?', async () => {
+    if (sb) await sb.auth.signOut();
+    currentUser = null;
+    Object.keys(db).forEach(k => db[k] = []);
+    showAuthScreen();
+  }, false);
 }
 
-async function enterAuthenticatedApp() {
+async function startAppShell() {
   document.getElementById('auth-screen').classList.add('hidden');
   document.getElementById('app-shell').classList.remove('hidden');
   await loadAllData();
   navigate('oposiciones');
 }
 
-// =========================================================================
-// OPERACIONES CRUD SUPABASE
-// =========================================================================
-async function loadAllData() {
-  setSyncStatus('Cargando...');
-  const tables = ['oposiciones', 'temario_subtemas', 'leyes', 'articulos', 'subtema_articulos', 'articulo_vinculos', 'preguntas_test', 'sinonimos_comparador'];
-  const results = await Promise.all(tables.map(t => sb.from(t).select('*')));
-  let hasErr = false;
-  results.forEach((res, i) => {
-    if (res.error) {
-      hasErr = true;
-      showToast(`Error en ${tables[i]}: ${res.error.message}`, 'error');
-    } else {
-      db[tables[i]] = res.data || [];
-    }
-  });
-  setSyncStatus(hasErr ? 'Error' : 'Sincronizado');
-}
-
-async function dbInsert(table, rows) {
-  const arr = Array.isArray(rows) ? rows : [rows];
-  setSyncStatus('Guardando...');
-  const { data, error } = await sb.from(table).insert(arr).select();
-  setSyncStatus(error ? 'Error' : 'Sincronizado');
-  if (error) { showToast('Error al guardar: ' + error.message, 'error'); throw error; }
-  db[table].push(...data);
-  return data;
-}
-
-async function dbUpdate(table, id, patch) {
-  setSyncStatus('Guardando...');
-  const { data, error } = await sb.from(table).update(patch).eq('id', id).select().single();
-  setSyncStatus(error ? 'Error' : 'Sincronizado');
-  if (error) { showToast('Error al actualizar: ' + error.message, 'error'); throw error; }
-  const idx = db[table].findIndex(x => x.id === id);
-  if (idx >= 0) db[table][idx] = data;
-  return data;
-}
-
-async function dbDelete(table, id) {
-  setSyncStatus('Eliminando...');
-  const { error } = await sb.from(table).delete().eq('id', id);
-  setSyncStatus(error ? 'Error' : 'Sincronizado');
-  if (error) { showToast('Error al eliminar: ' + error.message, 'error'); throw error; }
-  db[table] = db[table].filter(x => x.id !== id);
-  if (table === 'oposiciones' || table === 'leyes') await loadAllData();
-}
-
-// =========================================================================
-// CÁLCULO DE ESTADOS Y PROGRESO
-// =========================================================================
+// ============================================================================
+// CÁLCULOS DE PROGRESO Y RECOLECCIÓN DE PREGUNTAS
+// ============================================================================
 function getSubtemaArticles(subtemaId) {
   const ids = new Set(db.subtema_articulos.filter(sa => sa.subtema_id === subtemaId).map(sa => sa.articulo_id));
   return db.articulos.filter(a => ids.has(a.id)).sort((a, b) => (a.numero_orden - b.numero_orden) || a.numero.localeCompare(b.numero));
@@ -623,10 +703,57 @@ function computeOposicionProgress(opoId) {
   return { pct: Math.round((score / subs.length) * 100), totalSubs: subs.length };
 }
 
-// =========================================================================
+// Recolección inteligente de preguntas (subtemas + artículos vinculados, sin duplicados)
+function collectQuestionsForSubtemas(subtemaIds) {
+  const subSet = new Set(subtemaIds);
+  const artSet = new Set(
+    db.subtema_articulos.filter(sa => subSet.has(sa.subtema_id)).map(sa => sa.articulo_id)
+  );
+  const seen = new Set();
+  const out = [];
+  db.preguntas_test.forEach(q => {
+    if ((q.subtema_id && subSet.has(q.subtema_id)) || (q.articulo_id && artSet.has(q.articulo_id))) {
+      if (!seen.has(q.id)) { seen.add(q.id); out.push(q); }
+    }
+  });
+  return out;
+}
+
+function collectQuestionsForConfig(cfg) {
+  let pool = [];
+  if (cfg.scopeType === 'all') {
+    pool = [...db.preguntas_test];
+  } else if (cfg.scopeType === 'ley') {
+    if (cfg.articuloId) {
+      pool = db.preguntas_test.filter(q => q.articulo_id === cfg.articuloId);
+    } else if (cfg.leyId) {
+      const leyArtIds = new Set(db.articulos.filter(a => a.ley_id === cfg.leyId).map(a => a.id));
+      pool = db.preguntas_test.filter(q => q.articulo_id && leyArtIds.has(q.articulo_id));
+    }
+  } else if (cfg.scopeType === 'oposicion' && cfg.opoId) {
+    let subs = db.temario_subtemas.filter(s => s.oposicion_id === cfg.opoId);
+    if (cfg.bloque) subs = subs.filter(s => (s.bloque || 'General') === cfg.bloque);
+    if (cfg.temaNum) subs = subs.filter(s => String(s.tema_num) === String(cfg.temaNum));
+    if (cfg.subtemaId) subs = subs.filter(s => s.id === cfg.subtemaId);
+    pool = collectQuestionsForSubtemas(subs.map(s => s.id));
+  }
+
+  // Aplicar filtro de rendimiento
+  if (cfg.filterMode === 'failed') {
+    pool = pool.filter(q => (q.fallos || 0) > 0);
+  } else if (cfg.filterMode === 'unseen') {
+    pool = pool.filter(q => (q.aciertos || 0) === 0 && (q.fallos || 0) === 0);
+  } else if (cfg.filterMode === 'most_failed') {
+    pool = [...pool].sort((a, b) => (b.fallos || 0) - (a.fallos || 0));
+  }
+  return pool;
+}
+
+// ============================================================================
 // NAVEGACIÓN
-// =========================================================================
+// ============================================================================
 function navigate(view, params = {}) {
+  if (view !== 'tests') stopTestTimer();
   ui.view = view;
   if (params.opoId !== undefined) ui.currentOpoId = params.opoId;
   if (params.subtemaId !== undefined) ui.currentSubtemaId = params.subtemaId;
@@ -649,6 +776,18 @@ function navigate(view, params = {}) {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
+function goToTestWithScope(scopePatch) {
+  ui.activeTest = null;
+  stopTestTimer();
+  ui.testsTab = 'lanzar';
+  ui.testConfig = {
+    ...ui.testConfig,
+    scopeType: 'all', opoId: '', bloque: '', temaNum: '', subtemaId: '', leyId: '', articuloId: '',
+    ...scopePatch
+  };
+  navigate('tests');
+}
+
 function render() {
   const main = document.getElementById('main-content');
   switch (ui.view) {
@@ -659,12 +798,13 @@ function render() {
     case 'leyes':       renderLeyesView(main); break;
     case 'ley_detalle': renderLeyDetailView(main); break;
     case 'comparar':    renderCompararView(main); break;
+    case 'tests':       renderTestsView(main); break;
   }
 }
 
-// =========================================================================
-// VISTA 1: PARRILLA PRINCIPAL
-// =========================================================================
+// ============================================================================
+// VISTA 1: PARRILLA DE OPOSICIONES
+// ============================================================================
 function renderOposicionesGrid(container) {
   const tags = ['Todas', 'Investigando', 'Objetivo', 'En pausa', 'Descartada'];
   const list = db.oposiciones
@@ -674,7 +814,7 @@ function renderOposicionesGrid(container) {
   container.innerHTML = `
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight">Mis Oposiciones</h1>
+        <h1 class="text-2xl font-bold tracking-tight">Oposiciones</h1>
         <p class="text-sm text-slate-500 dark:text-slate-400">Organiza convocatorias, temarios y progreso por artículos</p>
       </div>
       <div class="flex flex-wrap gap-1.5">
@@ -703,7 +843,7 @@ function renderOposicionesGrid(container) {
                 <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${tagClass}">${esc(o.estado_etiqueta || 'Investigando')}</span>
               </div>
               <h2 class="font-bold text-lg leading-snug group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">${esc(o.nombre)}</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${esc(o.administracion || 'Sin administración')}${o.grupo ? ' · Grupo ' + esc(o.grupo) : ''}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${esc(o.administracion || 'Sin administración')} ${o.grupo ? '· Grupo ' + esc(o.grupo) : ''}</p>
               <div class="mt-3 flex flex-wrap gap-1.5 text-[11px]">
                 ${o.plazas ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-medium">Plazas: ${esc(o.plazas)}</span>` : ''}
                 ${o.estado_convocatoria ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${esc(o.estado_convocatoria)}</span>` : ''}
@@ -722,7 +862,7 @@ function renderOposicionesGrid(container) {
         `;
       }).join('')}
 
-      <button onclick="openOposicionModal()" class="min-h-[210px] rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-500 hover:bg-blue-50/40 dark:hover:bg-blue-950/20 flex flex-col items-center justify-center gap-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 transition p-6">
+      <button onclick="openOposicionModal()" class="min-h-[210px] rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 hover:bg-blue-50/40 dark:hover:bg-blue-950/20 flex flex-col items-center justify-center gap-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 transition p-6">
         <span class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-2xl font-light">+</span>
         <span class="font-semibold text-sm">Añadir oposición</span>
       </button>
@@ -734,10 +874,10 @@ function openOposicionModal(opoId = null) {
   const o = opoId ? db.oposiciones.find(x => x.id === opoId) : {};
   const isEdit = Boolean(opoId);
 
-  openModal(isEdit ? 'Editar oposición' : 'Nueva oposición', `
+  openModal(isEdit ? 'Editar ficha de oposición' : 'Nueva oposición', `
     <div class="flex gap-2 mb-4 border-b border-slate-200 dark:border-slate-800 pb-2">
-      <button type="button" id="tab-opo-datos" onclick="switchOpoTab('datos')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-blue-600">Datos</button>
-      ${!isEdit ? `<button type="button" id="tab-opo-import" onclick="switchOpoTab('import')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Temario (opcional)</button>` : ''}
+      <button type="button" id="tab-opo-datos" onclick="switchOpoTab('datos')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-blue-600">Ficha general</button>
+      ${!isEdit ? `<button type="button" id="tab-opo-import" onclick="switchOpoTab('import')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Importar temario</button>` : ''}
     </div>
 
     <form id="opo-form" onsubmit="saveOposicionForm(event, '${opoId || ''}')" class="space-y-4">
@@ -753,14 +893,14 @@ function openOposicionModal(opoId = null) {
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Color</label>
-            <input name="color" type="color" value="${esc(o.color || '#2563eb')}" class="w-full h-9 p-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+            <input name="color" type="color" value="${esc(o.color || '#2563eb')}" class="w-full h-10 p-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-semibold mb-1">Administración</label>
-            <input name="administracion" value="${esc(o.administracion || '')}" placeholder="Texto libre..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input name="administracion" value="${esc(o.administracion || '')}" placeholder="Ej. AEAT, Comunidad de Madrid..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Grupo</label>
@@ -768,17 +908,17 @@ function openOposicionModal(opoId = null) {
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Plazas</label>
-            <input name="plazas" value="${esc(o.plazas || '')}" placeholder="Nº plazas" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input name="plazas" value="${esc(o.plazas || '')}" placeholder="Ej. 11" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold mb-1">Estado (texto libre)</label>
-            <input name="estado_convocatoria" value="${esc(o.estado_convocatoria || '')}" placeholder="Inscripción abierta, cerrada..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <label class="block text-xs font-semibold mb-1">Estado (convocatoria)</label>
+            <input name="estado_convocatoria" value="${esc(o.estado_convocatoria || '')}" placeholder="Ej. Inscripción abierta, Cerrada..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold mb-1">Etiqueta de estado</label>
+            <label class="block text-xs font-semibold mb-1">Etiqueta personal</label>
             <select name="estado_etiqueta" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
               ${['Investigando', 'Objetivo', 'En pausa', 'Descartada'].map(t => `<option value="${t}" ${(o.estado_etiqueta || 'Investigando') === t ? 'selected' : ''}>${t}</option>`).join('')}
             </select>
@@ -788,21 +928,21 @@ function openOposicionModal(opoId = null) {
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-semibold mb-1">Salario medio</label>
-            <input name="salario" value="${esc(o.salario || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input name="salario" value="${esc(o.salario || '')}" placeholder="Ej. 32.000 €" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Últimas fechas examen</label>
-            <input name="ultimas_fechas" value="${esc(o.ultimas_fechas || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input name="ultimas_fechas" value="${esc(o.ultimas_fechas || '')}" placeholder="Ej. Nov 2024" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Fecha prevista</label>
-            <input name="fecha_prevista" value="${esc(o.fecha_prevista || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input name="fecha_prevista" value="${esc(o.fecha_prevista || '')}" placeholder="Ej. Finales 2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
         </div>
 
         <div>
           <label class="block text-xs font-semibold mb-1">Sistema y pruebas</label>
-          <input name="sistema_pruebas" value="${esc(o.sistema_pruebas || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          <input name="sistema_pruebas" value="${esc(o.sistema_pruebas || '')}" placeholder="Oposición libre · Test + Práctico..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -812,11 +952,11 @@ function openOposicionModal(opoId = null) {
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">BOE convocatoria</label>
-            <input name="boe_url" type="url" value="${esc(o.boe_url || '')}" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input name="boe_url" type="url" value="${esc(o.boe_url || '')}" placeholder="https://www.boe.es/..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Carpeta documentos</label>
-            <input name="carpeta_url" type="url" value="${esc(o.carpeta_url || '')}" placeholder="Drive / iCloud..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input name="carpeta_url" type="url" value="${esc(o.carpeta_url || '')}" placeholder="Enlace Drive / iCloud" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
         </div>
 
@@ -829,15 +969,15 @@ function openOposicionModal(opoId = null) {
       ${!isEdit ? `
       <div id="opo-pane-import" class="hidden space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-xs text-slate-500">Pega 3 columnas (<strong>Bloque</strong>, <strong>#</strong>, <strong>Título</strong>) o sube un archivo Excel/CSV.</p>
+          <p class="text-xs text-slate-500">Pega 3 columnas desde Excel/Sheets (<strong>Bloque</strong>, <strong>#</strong>, <strong>Título</strong>) o sube un archivo.</p>
           <button type="button" onclick="downloadExcelTemplate()" class="text-xs font-semibold text-blue-600 dark:text-blue-400 underline">Descargar plantilla Excel</button>
         </div>
         <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelFileToTextarea(event, 'opo-import-text')" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-slate-100 dark:file:bg-slate-800 file:font-semibold" />
-        <textarea id="opo-import-text" rows="7" placeholder="Bloque 1&#9;1&#9;Título del primer subtema" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
+        <textarea id="opo-import-text" rows="7" placeholder="Constitucional&#9;1&#9;La Constitución Española de 1978" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
       </div>` : ''}
 
       <div class="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
-        ${isEdit ? `<button type="button" onclick="confirmDeleteOposicion('${opoId}')" class="text-xs font-semibold text-rose-600 hover:underline">Eliminar</button>` : '<span></span>'}
+        ${isEdit ? `<button type="button" onclick="confirmDeleteOposicion('${opoId}')" class="text-xs font-semibold text-rose-600 hover:underline">Eliminar oposición</button>` : '<span></span>'}
         <div class="flex gap-2">
           <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
           <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Guardar</button>
@@ -860,7 +1000,7 @@ async function saveOposicionForm(e, opoId) {
   try {
     if (opoId) {
       await dbUpdate('oposiciones', opoId, payload);
-      showToast('Actualizado correctamente', 'success');
+      showToast('Oposición actualizada', 'success');
     } else {
       payload.orden = db.oposiciones.length + 1;
       const [created] = await dbInsert('oposiciones', payload);
@@ -870,27 +1010,27 @@ async function saveOposicionForm(e, opoId) {
     }
     closeModal();
     render();
-  } catch (err) {}
+  } catch (_) {}
 }
 
 function confirmDeleteOposicion(opoId) {
-  confirmDialog('Eliminar oposición', 'Se borrará esta oposición y su temario. Tus leyes y artículos en la Biblioteca Central permanecerán intactos.', async () => {
+  confirmDialog('Eliminar oposición', 'Se borrará esta oposición y su temario (tus leyes y artículos en la Biblioteca Central NO se borrarán).', async () => {
     await dbDelete('oposiciones', opoId);
     showToast('Oposición eliminada', 'info');
     navigate('oposiciones');
   });
 }
 
-// =========================================================================
-// EXCEL / IMPORTACIÓN DE TEMARIO
-// =========================================================================
+// ============================================================================
+// IMPORTACIÓN / PLANTILLA EXCEL TEMARIO
+// ============================================================================
 function downloadExcelTemplate() {
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet([
     ['Bloque', '#', 'Título de subtema'],
-    ['Bloque I', '1', 'Primer subtema'],
-    ['Bloque I', '1', 'Segundo subtema'],
-    ['Bloque I', '2', 'Tema siguiente']
+    ['Constitucional', '1', 'La Constitución Española de 1978: características y principios'],
+    ['Constitucional', '1', 'Derechos y deberes fundamentales'],
+    ['Constitucional', '2', 'El Poder Judicial']
   ]);
   XLSX.utils.book_append_sheet(wb, ws, 'Temario');
   XLSX.writeFile(wb, 'plantilla_temario.xlsx');
@@ -909,7 +1049,7 @@ function handleExcelFileToTextarea(e, textareaId) {
         .map(r => `${r[0] || 'General'}\t${r[1] || '1'}\t${r[2] || r[1] || ''}`);
       document.getElementById(textareaId).value = lines.join('\n');
       showToast(`${lines.length} filas leídas`, 'success');
-    } catch (err) {
+    } catch (_) {
       showToast('No se pudo leer el archivo Excel/CSV', 'error');
     }
   };
@@ -942,9 +1082,9 @@ async function importSubtemasFromText(opoId, rawText) {
   }
 }
 
-// =========================================================================
-// VISTA 2: DETALLE DE OPOSICIÓN Y TEMARIO
-// =========================================================================
+// ============================================================================
+// VISTA 2: FICHA DE OPOSICIÓN Y TEMARIO
+// ============================================================================
 function renderOposicionDetail(container) {
   const o = db.oposiciones.find(x => x.id === ui.currentOpoId);
   if (!o) { navigate('oposiciones'); return; }
@@ -953,9 +1093,7 @@ function renderOposicionDetail(container) {
     .filter(s => s.oposicion_id === o.id)
     .sort((a, b) => (a.orden || 0) - (b.orden || 0));
 
-  // BÚSQUEDA ESTRICTA:
-  // - Solo dígitos -> coincidencia EXACTA con tema_num
-  // - Texto -> solo tema_num y titulo (nunca leyes/artículos/notas)
+  // Buscador corregido: solo tema_num y titulo (exacto en tema_num si son solo dígitos)
   const rawQ = ui.temarioSearch.trim();
   const isPureDigits = /^\d+$/.test(rawQ);
   const normQ = norm(rawQ);
@@ -972,16 +1110,21 @@ function renderOposicionDetail(container) {
     bloquesMap.get(b).push(s);
   });
 
-  const tagClass = TAG_COLORS[o.estado_etiqueta] || TAG_COLORS['Investigando'];
+  const prog = computeOposicionProgress(o.id);
+  const opoQuestionsCount = collectQuestionsForSubtemas(allSubs.map(s => s.id)).length;
 
   container.innerHTML = `
-    <div class="mb-4">
-      <button onclick="navigate('oposiciones')" class="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1">
-        ← Volver a Inicio
-      </button>
+    <div class="mb-4 flex items-center justify-between gap-2">
+      <button onclick="navigate('oposiciones')" class="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">← Volver a Oposiciones</button>
+      <div class="flex items-center gap-2">
+        <button onclick="goToTestWithScope({ scopeType: 'oposicion', opoId: '${o.id}' })" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs">
+          Hacer Test de esta oposición (${opoQuestionsCount})
+        </button>
+        <button onclick="openOposicionModal('${o.id}')" class="px-3.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold">Editar ficha</button>
+      </div>
     </div>
 
-    <!-- Tarjeta cabecera -->
+    <!-- Cabecera -->
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xs mb-5">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="flex items-start gap-4">
@@ -991,10 +1134,11 @@ function renderOposicionDetail(container) {
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <h1 class="text-xl sm:text-2xl font-bold tracking-tight">${esc(o.nombre)}</h1>
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${tagClass}">${esc(o.estado_etiqueta || 'Investigando')}</span>
+              ${o.grupo ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-900 text-white dark:bg-slate-700">${esc(o.grupo)}</span>` : ''}
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${TAG_COLORS[o.estado_etiqueta] || TAG_COLORS['Investigando']}">${esc(o.estado_etiqueta || 'Investigando')}</span>
             </div>
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-              ${esc(o.administracion || 'Sin administración')}${o.grupo ? ' · Grupo ' + esc(o.grupo) : ''}
+            <p class="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              <strong>Administración:</strong> ${esc(o.administracion || '—')}
             </p>
           </div>
         </div>
@@ -1003,52 +1147,49 @@ function renderOposicionDetail(container) {
           ${o.plazas ? `<span class="px-3 py-1.5 rounded-xl bg-slate-900 text-white dark:bg-slate-800 text-xs font-bold">PLAZAS: ${esc(o.plazas)}</span>` : ''}
           ${o.web_url ? `<a href="${esc(o.web_url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold">WEB ↗</a>` : ''}
           ${o.boe_url ? `<a href="${esc(o.boe_url)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold">BOE CONVOCATORIA ↗</a>` : ''}
-          ${o.estado_convocatoria ? `<span class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-900 text-xs font-semibold">ESTADO: ${esc(o.estado_convocatoria)}</span>` : ''}
-          <button onclick="openOposicionModal('${o.id}')" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold">Editar</button>
-          <button onclick="confirmDeleteOposicion('${o.id}')" class="px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold">Borrar</button>
+          ${o.estado_convocatoria ? `<span class="px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 text-xs font-bold">ESTADO: ${esc(o.estado_convocatoria)}</span>` : ''}
         </div>
       </div>
 
       <!-- Resumen -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
         <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-          <div class="text-slate-400">Administración</div>
-          <div class="font-semibold mt-0.5">${esc(o.administracion || '—')}</div>
-        </div>
-        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-          <div class="text-slate-400">Grupo</div>
-          <div class="font-semibold mt-0.5">${esc(o.grupo || '—')}</div>
-        </div>
-        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-          <div class="text-slate-400">Salario medio</div>
-          <div class="font-semibold mt-0.5">${esc(o.salario || '—')}</div>
-        </div>
-        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-          <div class="text-slate-400">Últimas fechas</div>
+          <div class="text-slate-400 font-medium">Últimas fechas</div>
           <div class="font-semibold mt-0.5">${esc(o.ultimas_fechas || '—')}</div>
         </div>
         <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-          <div class="text-slate-400">Fecha prevista</div>
+          <div class="text-slate-400 font-medium">Fecha prevista</div>
           <div class="font-semibold mt-0.5">${esc(o.fecha_prevista || '—')}</div>
         </div>
         <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-          <div class="text-slate-400">Sistema y pruebas</div>
-          <div class="font-semibold mt-0.5 truncate" title="${esc(o.sistema_pruebas || '')}">${esc(o.sistema_pruebas || '—')}</div>
+          <div class="text-slate-400 font-medium">Salario medio</div>
+          <div class="font-semibold mt-0.5">${esc(o.salario || '—')}</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+          <div class="text-slate-400 font-medium">Progreso global</div>
+          <div class="font-semibold mt-0.5">${prog.pct}% (${allSubs.length} subtemas)</div>
         </div>
       </div>
-      ${o.notas ? `<p class="mt-3 text-xs text-slate-600 dark:text-slate-300"><strong>Notas:</strong> ${esc(o.notas)}</p>` : ''}
+      ${(o.sistema_pruebas || o.notas) ? `
+        <div class="mt-3 text-xs text-slate-600 dark:text-slate-300 space-y-1">
+          ${o.sistema_pruebas ? `<div><strong>Sistema y pruebas:</strong> ${esc(o.sistema_pruebas)}</div>` : ''}
+          ${o.notas ? `<div><strong>Notas:</strong> ${esc(o.notas)}</div>` : ''}
+        </div>
+      ` : ''}
 
       <!-- Carpeta de documentos -->
       <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <button onclick="handleCarpetaClick('${o.id}')" class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-100 text-xs sm:text-sm font-semibold transition">
-          <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/></svg>
-          <span>${o.carpeta_url ? 'Carpeta de documentos ↗' : 'Configurar carpeta de documentos'}</span>
+          <span class="text-lg">📁</span>
+          <span>${o.carpeta_url ? 'Abrir carpeta de documentos ↗' : 'Configurar carpeta de documentos (Drive / iCloud)'}</span>
         </button>
-        ${o.carpeta_url ? `<button onclick="openCarpetaModal('${o.id}')" class="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 underline">Editar enlace</button>` : ''}
+        <button onclick="openCarpetaModal('${o.id}')" class="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white underline">
+          ${o.carpeta_url ? 'Editar o borrar enlace' : 'Añadir enlace'}
+        </button>
       </div>
     </div>
 
-    <!-- Barra de búsqueda + Modo edición -->
+    <!-- Controles Temario -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
       <div class="relative flex-1 max-w-md">
         <input id="temario-search-input" type="search" value="${esc(ui.temarioSearch)}"
@@ -1066,7 +1207,7 @@ function renderOposicionDetail(container) {
         </label>
         ${ui.editMode ? `
           <button onclick="openSubtemaModal('${o.id}')" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">+ Añadir subtema</button>
-          <button onclick="openImportTemarioModal('${o.id}')" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">Importar Excel / Pegar</button>
+          <button onclick="openImportTemarioModal('${o.id}')" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">Importar Excel/Pegar</button>
         ` : ''}
       </div>
     </div>
@@ -1074,31 +1215,36 @@ function renderOposicionDetail(container) {
     <!-- Acordeones por Bloques -->
     ${bloquesMap.size === 0 ? `
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-10 text-center text-sm text-slate-500">
-        ${rawQ ? 'No hay subtemas que coincidan con esa búsqueda.' : 'Aún no hay temario. Activa <strong>Modo edición</strong> para añadir subtemas o importar un Excel.'}
+        ${rawQ ? 'No hay subtemas que coincidan con esa búsqueda.' : 'Aún no hay temario. Activa el <strong>Modo edición</strong> para añadir subtemas o importar un Excel.'}
       </div>
     ` : Array.from(bloquesMap.entries()).map(([bloque, subs]) => {
       const isOpen = rawQ ? true : (ui.openBloques[o.id + ':' + bloque] !== false);
       const domCount = subs.filter(s => computeSubtemaStatus(s).estado === 'dominado').length;
-      // Alternar tono por cambio de tema_num
-      let lastTema = null;
-      let altToggle = false;
+      const bloqueQCount = collectQuestionsForSubtemas(subs.map(s => s.id)).length;
+      const seenTemas = new Set();
       return `
         <div class="mb-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-xs">
-          <button onclick="toggleBloque('${esc(o.id + ':' + bloque)}')" class="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-            <div class="flex items-center gap-3">
+          <div class="px-5 py-3.5 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+            <button onclick="toggleBloque('${esc(o.id + ':' + bloque)}')" class="flex-1 flex items-center gap-3 text-left min-w-0">
               <span class="text-slate-400 transition-transform ${isOpen ? 'rotate-90' : ''}">▶</span>
-              <span class="font-bold text-sm sm:text-base">${esc(bloque)}</span>
-              <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">${subs.length}</span>
+              <span class="font-bold text-sm sm:text-base truncate">${esc(bloque)}</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 shrink-0">${subs.length}</span>
+            </button>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hidden sm:inline">${domCount}/${subs.length} dominados</span>
+              <button onclick="goToTestWithScope({ scopeType: 'oposicion', opoId: '${o.id}', bloque: '${esc(bloque).replace(/'/g, "\\'")}' })"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white dark:bg-slate-800 dark:hover:bg-blue-600 text-[11px] font-semibold transition">
+                Test (${bloqueQCount})
+              </button>
             </div>
-            <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">${domCount}/${subs.length} dominados</span>
-          </button>
+          </div>
 
           ${isOpen ? `
           <div class="overflow-x-auto border-t border-slate-100 dark:border-slate-800">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="text-[11px] uppercase tracking-wider text-slate-400 bg-slate-50/70 dark:bg-slate-800/40">
-                  <th class="py-2.5 pl-5 pr-2 w-12">#</th>
+                  <th class="py-2.5 pl-5 pr-2 w-20">#</th>
                   <th class="py-2.5 px-3">Título de subtema</th>
                   <th class="py-2.5 px-3 w-36">Estado</th>
                   <th class="py-2.5 pr-5 pl-3 w-48 text-right">Recursos</th>
@@ -1107,14 +1253,22 @@ function renderOposicionDetail(container) {
               </thead>
               <tbody class="divide-y divide-slate-200/60 dark:divide-slate-800 text-sm">
                 ${subs.map(s => {
-                  if (s.tema_num !== lastTema) { altToggle = !altToggle; lastTema = s.tema_num; }
-                  const rowTone = altToggle ? 'tema-odd' : 'tema-even';
+                  const numInt = parseInt(s.tema_num, 10);
+                  const rowTone = (isNaN(numInt) || numInt % 2 !== 0) ? 'tema-odd' : 'tema-even';
                   const st = computeSubtemaStatus(s);
                   const meta = STATE_META[st.estado] || STATE_META.sin_tocar;
-                  const qCount = db.preguntas_test.filter(p => p.subtema_id === s.id).length;
+                  const subQCount = collectQuestionsForSubtemas([s.id]).length;
+                  const isFirstOfTema = !seenTemas.has(String(s.tema_num));
+                  seenTemas.add(String(s.tema_num));
                   return `
                     <tr class="${rowTone} transition">
-                      <td class="py-3 pl-5 pr-2 font-bold text-slate-700 dark:text-slate-200 align-middle">${esc(s.tema_num)}</td>
+                      <td class="py-3 pl-5 pr-2 font-bold text-slate-700 dark:text-slate-200 align-middle whitespace-nowrap">
+                        <span>${esc(s.tema_num)}</span>
+                        ${isFirstOfTema ? `
+                          <button onclick="goToTestWithScope({ scopeType: 'oposicion', opoId: '${o.id}', bloque: '${esc(bloque).replace(/'/g, "\\'")}', temaNum: '${esc(s.tema_num).replace(/'/g, "\\'")}' })"
+                            class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 hover:bg-blue-600 hover:text-white font-semibold" title="Hacer test del Tema ${esc(s.tema_num)}">T</button>
+                        ` : ''}
+                      </td>
                       <td class="py-3 px-3 font-medium text-slate-900 dark:text-slate-100 align-middle">${esc(s.titulo)}</td>
                       <td class="py-3 px-3 align-middle">
                         ${st.auto ? `
@@ -1122,19 +1276,19 @@ function renderOposicionDetail(container) {
                             ${meta.label} <span class="opacity-75">(${st.done}/${st.total})</span>
                           </span>
                         ` : `
-                          <button onclick="cycleSubtemaManualState('${s.id}')" title="Pulsa para cambiar estado" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer hover:opacity-80 ${meta.badge}">
+                          <button onclick="cycleSubtemaManualState('${s.id}', '${st.estado}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition hover:opacity-80 ${meta.badge}" title="Clic para cambiar estado">
                             ${meta.label}
                           </button>
                         `}
                       </td>
                       <td class="py-3 pr-5 pl-3 text-right align-middle whitespace-nowrap">
-                        <button onclick="ui.unlinkModeLeyId=null; navigate('estudiar', { subtemaId: '${s.id}' })" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold mr-1.5">
+                        <button onclick="navigate('estudiar', { subtemaId: '${s.id}' })" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-xs font-semibold mr-1.5">
                           <span>Estudiar</span>
                           ${st.total > 0 ? `<span class="px-1.5 rounded-md bg-white/20 text-[10px]">${st.total}</span>` : ''}
                         </button>
-                        <button onclick="openTestModal('${s.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold">
+                        <button onclick="goToTestWithScope({ scopeType: 'oposicion', opoId: '${o.id}', bloque: '${esc(bloque).replace(/'/g, "\\'")}', subtemaId: '${s.id}' })" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold">
                           <span>Test</span>
-                          ${qCount > 0 ? `<span class="text-[10px] text-blue-600 dark:text-blue-400">(${qCount})</span>` : ''}
+                          <span class="text-[10px] ${subQCount > 0 ? 'text-blue-600 dark:text-blue-400 font-bold' : 'text-slate-400'}">(${subQCount})</span>
                         </button>
                       </td>
                       ${ui.editMode ? `
@@ -1170,11 +1324,14 @@ function openCarpetaModal(opoId) {
   const o = db.oposiciones.find(x => x.id === opoId);
   openModal('Carpeta de documentos', `
     <form onsubmit="saveCarpetaUrl(event, '${opoId}')" class="space-y-4">
-      <p class="text-xs text-slate-500">Pega el enlace a tu carpeta de Google Drive, iCloud o OneDrive.</p>
-      <input id="carpeta-url-input" type="url" value="${esc(o?.carpeta_url || '')}" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Guardar</button>
+      <p class="text-xs text-slate-500">Pega el enlace a tu carpeta de iCloud, Google Drive u OneDrive, o déjalo vacío para quitarlo.</p>
+      <input id="carpeta-url-input" type="url" value="${esc(o?.carpeta_url || '')}" placeholder="https://www.icloud.com/iclouddrive/..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+      <div class="flex items-center justify-between gap-2">
+        ${o?.carpeta_url ? `<button type="button" onclick="clearCarpetaUrl('${opoId}')" class="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-100">Borrar enlace</button>` : '<span></span>'}
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Guardar</button>
+        </div>
       </div>
     </form>
   `, 'max-w-md');
@@ -1182,19 +1339,31 @@ function openCarpetaModal(opoId) {
 
 async function saveCarpetaUrl(e, opoId) {
   e.preventDefault();
-  await dbUpdate('oposiciones', opoId, { carpeta_url: document.getElementById('carpeta-url-input').value.trim() });
-  closeModal();
-  showToast('Enlace guardado', 'success');
-  render();
+  try {
+    const url = document.getElementById('carpeta-url-input').value.trim();
+    await dbUpdate('oposiciones', opoId, { carpeta_url: url });
+    closeModal();
+    showToast(url ? 'Enlace de carpeta guardado' : 'Enlace de carpeta eliminado', 'success');
+    render();
+  } catch (_) {}
 }
 
-async function cycleSubtemaManualState(subId) {
-  const s = db.temario_subtemas.find(x => x.id === subId);
-  if (!s) return;
-  const idx = STATE_ORDER.indexOf(s.estado_manual || 'sin_tocar');
-  const next = STATE_ORDER[(idx + 1) % STATE_ORDER.length];
-  await dbUpdate('temario_subtemas', subId, { estado_manual: next });
-  render();
+async function clearCarpetaUrl(opoId) {
+  try {
+    await dbUpdate('oposiciones', opoId, { carpeta_url: '' });
+    closeModal();
+    showToast('Enlace de carpeta borrado', 'success');
+    render();
+  } catch (_) {}
+}
+
+async function cycleSubtemaManualState(subId, currentState) {
+  const idx = CYCLE_STATES.indexOf(currentState);
+  const next = CYCLE_STATES[(idx + 1) % CYCLE_STATES.length];
+  try {
+    await dbUpdate('temario_subtemas', subId, { estado_manual: next });
+    render();
+  } catch (_) {}
 }
 
 function openSubtemaModal(opoId, subId = null) {
@@ -1204,7 +1373,7 @@ function openSubtemaModal(opoId, subId = null) {
       <div class="grid grid-cols-3 gap-3">
         <div class="col-span-2">
           <label class="block text-xs font-semibold mb-1">Bloque *</label>
-          <input name="bloque" required value="${esc(s.bloque || '')}" placeholder="Ej. Bloque I" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          <input name="bloque" required value="${esc(s.bloque || 'Constitucional')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-semibold mb-1">Nº Tema *</label>
@@ -1226,14 +1395,17 @@ function openSubtemaModal(opoId, subId = null) {
 async function saveSubtemaForm(e, opoId, subId) {
   e.preventDefault();
   const payload = Object.fromEntries(new FormData(e.target).entries());
-  if (subId) await dbUpdate('temario_subtemas', subId, payload);
-  else {
-    payload.oposicion_id = opoId;
-    payload.orden = db.temario_subtemas.filter(s => s.oposicion_id === opoId).length + 1;
-    await dbInsert('temario_subtemas', payload);
-  }
-  closeModal();
-  render();
+  try {
+    if (subId) {
+      await dbUpdate('temario_subtemas', subId, payload);
+    } else {
+      payload.oposicion_id = opoId;
+      payload.orden = db.temario_subtemas.filter(s => s.oposicion_id === opoId).length + 1;
+      await dbInsert('temario_subtemas', payload);
+    }
+    closeModal();
+    render();
+  } catch (_) {}
 }
 
 function confirmDeleteSubtema(subId) {
@@ -1244,14 +1416,14 @@ function confirmDeleteSubtema(subId) {
 }
 
 function openImportTemarioModal(opoId) {
-  openModal('Importar Excel / Pegar temario', `
+  openModal('Importar temario', `
     <div class="space-y-3">
       <div class="flex justify-between items-center">
-        <p class="text-xs text-slate-500">Pega 3 columnas (<strong>Bloque</strong>, <strong>#</strong>, <strong>Título</strong>) o sube un archivo.</p>
+        <p class="text-xs text-slate-500">Pega 3 columnas (<strong>Bloque</strong>, <strong>#</strong>, <strong>Título</strong>) o sube un Excel/CSV.</p>
         <button onclick="downloadExcelTemplate()" class="text-xs font-semibold text-blue-600 underline">Plantilla Excel</button>
       </div>
       <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelFileToTextarea(event, 'modal-import-ta')" class="block w-full text-xs" />
-      <textarea id="modal-import-ta" rows="8" placeholder="Bloque I&#9;1&#9;Título del subtema" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
+      <textarea id="modal-import-ta" rows="8" placeholder="Constitucional&#9;1&#9;Derechos fundamentales" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
       <div class="flex justify-end gap-2">
         <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
         <button onclick="runModalImport('${opoId}')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Importar</button>
@@ -1266,24 +1438,9 @@ async function runModalImport(opoId) {
   render();
 }
 
-function openTestModal(subtemaId) {
-  const s = db.temario_subtemas.find(x => x.id === subtemaId);
-  const qs = db.preguntas_test.filter(p => p.subtema_id === subtemaId);
-  openModal(`Test · ${esc(s?.titulo || '')}`, `
-    <div class="space-y-4">
-      <div class="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 text-xs text-blue-800 dark:text-blue-200 leading-relaxed">
-        <strong>Preparado para Fase 4 (Módulo de Tests):</strong> Actualmente hay <strong>${qs.length}</strong> pregunta(s) vinculada(s) a este subtema en la tabla <code>preguntas_test</code>.
-      </div>
-      <div class="flex justify-end">
-        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Entendido</button>
-      </div>
-    </div>
-  `, 'max-w-md');
-}
-
-// =========================================================================
+// ============================================================================
 // VISTA 3: PANTALLA "ESTUDIAR" DEL SUBTEMA
-// =========================================================================
+// ============================================================================
 function renderEstudiarView(container) {
   const s = db.temario_subtemas.find(x => x.id === ui.currentSubtemaId);
   if (!s) { navigate('oposiciones'); return; }
@@ -1291,7 +1448,8 @@ function renderEstudiarView(container) {
 
   const linkedArts = getSubtemaArticles(s.id);
   const st = computeSubtemaStatus(s);
-  const meta = STATE_META[st.estado] || STATE_META.sin_tocar;
+  const subQCount = collectQuestionsForSubtemas([s.id]).length;
+  ui.articleNavContext = linkedArts.map(a => a.id);
 
   const byLey = new Map();
   linkedArts.forEach(a => {
@@ -1300,95 +1458,79 @@ function renderEstudiarView(container) {
   });
 
   container.innerHTML = `
-    <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mb-3">
-      <button onclick="navigate('oposiciones')" class="hover:underline">Inicio</button>
-      <span>›</span>
-      <button onclick="navigate('oposicion', { opoId: '${o?.id || ''}' })" class="hover:underline">${esc(o?.nombre || '')}</button>
-      <span>›</span>
-      <span>${esc(s.bloque)} · Tema ${esc(s.tema_num)}</span>
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+        <button onclick="navigate('oposiciones')" class="hover:underline">Oposiciones</button>
+        <span>›</span>
+        <button onclick="navigate('oposicion', { opoId: '${o?.id || ''}' })" class="hover:underline">${esc(o?.nombre || '')}</button>
+        <span>›</span>
+        <span>${esc(s.bloque)} · Tema ${esc(s.tema_num)}</span>
+      </div>
+      <button onclick="goToTestWithScope({ scopeType: 'oposicion', opoId: '${o?.id || ''}', bloque: '${esc(s.bloque).replace(/'/g, "\\'")}', subtemaId: '${s.id}' })"
+        class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+        Test de este subtema (${subQCount})
+      </button>
     </div>
 
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
       <div>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">${esc(s.titulo)}</h1>
-          <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${meta.badge}">${meta.label}</span>
-        </div>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
-          ${linkedArts.length ? `${st.done} de ${st.total} artículos dominados` : 'Aún no hay artículos vinculados a este subtema'}
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight underline decoration-amber-400 decoration-4 underline-offset-4">${esc(s.titulo)}</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+          ${linkedArts.length ? `${st.done} de ${st.total} artículos dominados` : 'Aún no has asignado artículos a este subtema'}
         </p>
       </div>
       <button onclick="openAddLeyArticulosModal('${s.id}')" class="px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-blue-600 hover:opacity-90 text-white text-xs sm:text-sm font-semibold shrink-0 shadow-sm">
-        + Añadir ley / artículos
+        + Vincular Ley y artículos
       </button>
     </div>
 
-    <!-- Barra Esquema Resumen (verde suave) -->
+    <!-- Barra verde: Esquema Resumen -->
     <div class="mb-6 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <span class="px-3 py-1 rounded-xl bg-emerald-200/80 dark:bg-emerald-900 text-emerald-950 dark:text-emerald-100 font-bold text-sm">Esquema Resumen</span>
         ${s.esquema_url
-          ? `<a href="${esc(s.esquema_url)}" target="_blank" rel="noopener" class="text-sm font-semibold text-emerald-800 dark:text-emerald-300 underline hover:opacity-80">Abrir PDF ↗</a>`
-          : `<span class="text-xs text-emerald-700/70 dark:text-emerald-300/70">Sin enlace configurado</span>`}
+          ? `<a href="${esc(s.esquema_url)}" target="_blank" rel="noopener" class="text-sm font-semibold text-emerald-800 dark:text-emerald-300 underline hover:opacity-80">Abrir PDF del esquema ↗</a>`
+          : `<span class="text-xs text-emerald-700/70 dark:text-emerald-300/70">Sin enlace a PDF todavía</span>`}
       </div>
       <button onclick="openEsquemaModal('${s.id}')" class="text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:underline">
-        ${s.esquema_url ? 'Editar enlace' : '+ Añadir enlace PDF'}
+        ${s.esquema_url ? 'Editar / borrar enlace' : '+ Pegar enlace PDF'}
       </button>
     </div>
 
     <!-- Leyenda de estados -->
     <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 mb-5">
-      ${Object.entries(STATE_META).map(([k, v]) => `
+      <span class="font-semibold">Estados:</span>
+      ${Object.entries(STATE_META).map(([, v]) => `
         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded border ${v.cell}"></span> ${v.label}</span>
       `).join('')}
     </div>
 
     ${byLey.size === 0 ? `
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-10 text-center">
-        <p class="text-sm text-slate-500 mb-4">Añade una ley y sus artículos (por ejemplo <code>1-55</code> o <code>1, 14-29, 53</code>) para estudiar este subtema.</p>
-        <button onclick="openAddLeyArticulosModal('${s.id}')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">+ Añadir ley / artículos</button>
+        <p class="text-sm text-slate-500 mb-4">Asigna una ley y un rango de artículos (ej. <code>1-55</code> o <code>1, 14-29, 53</code>) para empezar.</p>
+        <button onclick="openAddLeyArticulosModal('${s.id}')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">+ Vincular Ley y artículos</button>
       </div>
     ` : Array.from(byLey.entries()).map(([leyId, arts]) => {
       const ley = db.leyes.find(l => l.id === leyId) || { nombre: 'Ley' };
-      const isUnlinkMode = ui.unlinkModeLeyId === leyId;
       return `
         <div class="mb-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xs">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div class="flex flex-wrap items-center gap-3">
               <span class="px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-sm shadow-xs">${esc(ley.nombre_corto || ley.nombre)}</span>
               ${ley.url_boe ? `<a href="${esc(ley.url_boe)}" target="_blank" rel="noopener" class="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline">Link a la ley ↗</a>` : ''}
-              <button onclick="openAddLeyArticulosModal('${s.id}', '${leyId}')" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">+ Añadir art.</button>
+              <button onclick="openAddLeyArticulosModal('${s.id}', '${leyId}')" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">Añadir + art</button>
             </div>
-            <div class="flex items-center gap-3">
-              <button onclick="ui.unlinkModeLeyId = (ui.unlinkModeLeyId === '${leyId}' ? null : '${leyId}'); render()" class="text-xs font-semibold ${isUnlinkMode ? 'text-rose-600' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}">
-                ${isUnlinkMode ? 'Terminar edición' : 'Editar / Desvincular'}
+            <button onclick="confirmUnlinkLeyFromSubtema('${s.id}', '${leyId}')" class="text-[11px] text-slate-400 hover:text-rose-600">Desvincular ley</button>
+          </div>
+          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2.5">Artículos (${arts.length}):</div>
+          <div class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
+            ${arts.map(a => `
+              <button onclick="openArticleFromEstudiar('${a.id}', '${s.id}')"
+                class="py-2 px-1 rounded-xl border text-xs sm:text-sm font-semibold text-center transition hover:scale-105 ${(STATE_META[a.estado] || STATE_META.sin_tocar).cell}"
+                title="${esc(a.titulo_articulo || 'Artículo ' + a.numero)}">
+                ${esc(a.numero)}
               </button>
-              ${isUnlinkMode ? `<button onclick="confirmUnlinkLeyFromSubtema('${s.id}', '${leyId}')" class="text-xs font-semibold text-rose-600 underline">Quitar todos</button>` : ''}
-            </div>
-          </div>
-
-          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2.5">
-            Artículos (${arts.length})${isUnlinkMode ? ' — pulsa un número para desvincularlo de este subtema' : ''}:
-          </div>
-          <div class="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-9 gap-2">
-            ${arts.map(a => {
-              const stClass = (STATE_META[a.estado] || STATE_META.sin_tocar).cell;
-              if (isUnlinkMode) {
-                return `
-                  <button onclick="unlinkSingleArticle('${s.id}', '${a.id}')"
-                    class="py-2 px-1 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-300 text-xs sm:text-sm font-semibold text-center transition">
-                    ${esc(a.numero)} ×
-                  </button>
-                `;
-              }
-              return `
-                <button onclick="openArticleFromEstudiar('${a.id}', '${s.id}')"
-                  class="py-2 px-1 rounded-xl border text-xs sm:text-sm font-semibold text-center transition hover:scale-105 ${stClass}"
-                  title="${esc(a.titulo_articulo || 'Artículo ' + a.numero)} · ${(STATE_META[a.estado] || STATE_META.sin_tocar).label}">
-                  ${esc(a.numero)}
-                </button>
-              `;
-            }).join('')}
+            `).join('')}
           </div>
         </div>
       `;
@@ -1398,18 +1540,20 @@ function renderEstudiarView(container) {
 
 function openArticleFromEstudiar(articuloId, subtemaId) {
   const navContext = getSubtemaArticles(subtemaId).map(a => a.id);
-  editingOfficialText = false;
   navigate('articulo', { articuloId, navContext, returnView: 'estudiar' });
 }
 
 function openEsquemaModal(subId) {
   const s = db.temario_subtemas.find(x => x.id === subId);
-  openModal('Enlace al Esquema Resumen (PDF)', `
+  openModal('Esquema Resumen (Link a PDF)', `
     <form onsubmit="saveEsquemaUrl(event, '${subId}')" class="space-y-4">
-      <input id="esquema-url-input" type="url" value="${esc(s?.esquema_url || '')}" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Guardar</button>
+      <input id="esquema-url-input" type="url" value="${esc(s?.esquema_url || '')}" placeholder="https://drive.google.com/file/d/..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+      <div class="flex items-center justify-between gap-2">
+        ${s?.esquema_url ? `<button type="button" onclick="clearEsquemaUrl('${subId}')" class="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-100">Borrar enlace</button>` : '<span></span>'}
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Guardar</button>
+        </div>
       </div>
     </form>
   `, 'max-w-md');
@@ -1417,36 +1561,45 @@ function openEsquemaModal(subId) {
 
 async function saveEsquemaUrl(e, subId) {
   e.preventDefault();
-  await dbUpdate('temario_subtemas', subId, { esquema_url: document.getElementById('esquema-url-input').value.trim() });
-  closeModal();
-  showToast('Enlace guardado', 'success');
-  render();
+  try {
+    const url = document.getElementById('esquema-url-input').value.trim();
+    await dbUpdate('temario_subtemas', subId, { esquema_url: url });
+    closeModal();
+    showToast(url ? 'Enlace guardado' : 'Enlace borrado', 'success');
+    render();
+  } catch (_) {}
+}
+
+async function clearEsquemaUrl(subId) {
+  try {
+    await dbUpdate('temario_subtemas', subId, { esquema_url: '' });
+    closeModal();
+    showToast('Enlace del esquema borrado', 'success');
+    render();
+  } catch (_) {}
 }
 
 function openAddLeyArticulosModal(subtemaId, preselectedLeyId = '') {
-  openModal('Añadir ley y artículos', `
+  openModal('Vincular Ley y artículos', `
     <form onsubmit="saveAddLeyArticulos(event, '${subtemaId}')" class="space-y-4">
       <div>
-        <label class="block text-xs font-semibold mb-1">Ley</label>
+        <label class="block text-xs font-semibold mb-1">Ley de tu biblioteca</label>
         <select id="add-art-ley-select" onchange="document.getElementById('new-ley-inline').classList.toggle('hidden', this.value !== '__new__')" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
           ${db.leyes.map(l => `<option value="${l.id}" ${l.id === preselectedLeyId ? 'selected' : ''}>${esc(l.nombre_corto || l.nombre)}</option>`).join('')}
           <option value="__new__" ${db.leyes.length === 0 ? 'selected' : ''}>+ Crear nueva ley ahora...</option>
         </select>
       </div>
-
       <div id="new-ley-inline" class="${db.leyes.length === 0 ? '' : 'hidden'} p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 space-y-2.5 border border-slate-200 dark:border-slate-700">
         <div class="text-xs font-bold">Nueva ley</div>
         <input id="new-ley-nombre" placeholder="Nombre completo" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-        <input id="new-ley-corto" placeholder="Nombre corto" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        <input id="new-ley-corto" placeholder="Nombre corto (ej. Ley 39/2015)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         <input id="new-ley-url" type="url" placeholder="URL del BOE (opcional)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
       </div>
-
       <div>
         <label class="block text-xs font-semibold mb-1">Rangos de artículos *</label>
         <input id="add-art-ranges" required placeholder="Ej. 1-55  o  1, 14-29, 53" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-        <p class="text-[11px] text-slate-400 mt-1">Los artículos que no existan aún en tu biblioteca se crearán automáticamente.</p>
+        <p class="text-[11px] text-slate-400 mt-1">Los artículos que no existan aún se crearán automáticamente en tu Biblioteca.</p>
       </div>
-
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
         <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Vincular</button>
@@ -1483,10 +1636,7 @@ async function saveAddLeyArticulos(e, subtemaId) {
   }
 
   const alreadyLinked = new Set(db.subtema_articulos.filter(sa => sa.subtema_id === subtemaId).map(sa => sa.articulo_id));
-  const linksToCreate = nums
-    .map(n => existingMap.get(n))
-    .filter(a => a && !alreadyLinked.has(a.id))
-    .map(a => ({ subtema_id: subtemaId, articulo_id: a.id }));
+  const linksToCreate = nums.map(n => existingMap.get(n)).filter(a => a && !alreadyLinked.has(a.id)).map(a => ({ subtema_id: subtemaId, articulo_id: a.id }));
 
   if (linksToCreate.length) {
     await dbInsert('subtema_articulos', linksToCreate);
@@ -1498,27 +1648,19 @@ async function saveAddLeyArticulos(e, subtemaId) {
   render();
 }
 
-async function unlinkSingleArticle(subtemaId, articuloId) {
-  const row = db.subtema_articulos.find(sa => sa.subtema_id === subtemaId && sa.articulo_id === articuloId);
-  if (!row) return;
-  await dbDelete('subtema_articulos', row.id);
-  render();
-}
-
 function confirmUnlinkLeyFromSubtema(subtemaId, leyId) {
-  confirmDialog('Quitar artículos de este subtema', 'Se desvincularán todos los artículos de esta ley en este subtema (seguirán intactos en tu Biblioteca Central).', async () => {
+  confirmDialog('Desvincular ley', 'Se quitarán los artículos de esta ley de este subtema (seguirán en tu Biblioteca).', async () => {
     const leyArtIds = new Set(db.articulos.filter(a => a.ley_id === leyId).map(a => a.id));
     const toRemove = db.subtema_articulos.filter(sa => sa.subtema_id === subtemaId && leyArtIds.has(sa.articulo_id));
     for (const sa of toRemove) await dbDelete('subtema_articulos', sa.id);
-    ui.unlinkModeLeyId = null;
-    showToast('Artículos desvinculados', 'info');
+    showToast('Ley desvinculada del subtema', 'info');
     render();
   });
 }
 
-// =========================================================================
-// VISTA 4: FICHA DE ARTÍCULO (DOS COLUMNAS)
-// =========================================================================
+// ============================================================================
+// VISTA 4: FICHA DE ARTÍCULO (2 COLUMNAS)
+// ============================================================================
 function renderArticuloView(container) {
   const a = db.articulos.find(x => x.id === ui.currentArticuloId);
   if (!a) { navigate('leyes'); return; }
@@ -1535,8 +1677,9 @@ function renderArticuloView(container) {
       const otherArt = db.articulos.find(x => x.id === otherId);
       const otherLey = otherArt ? db.leyes.find(l => l.id === otherArt.ley_id) : null;
       return { linkId: v.id, otherArt, otherLey };
-    })
-    .filter(x => x.otherArt);
+    }).filter(x => x.otherArt);
+
+  const artQuestions = db.preguntas_test.filter(q => q.articulo_id === a.id);
 
   const backAction = ui.articleReturnView === 'ley_detalle'
     ? `navigate('ley_detalle', { leyId: '${a.ley_id}' })`
@@ -1544,69 +1687,56 @@ function renderArticuloView(container) {
 
   container.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-      <button onclick="editingOfficialText=false; ${backAction}" class="text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">
-        ← Volver
-      </button>
+      <button onclick="editingOfficialText=false; ${backAction}" class="text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">← Volver</button>
       <div class="flex items-center gap-2">
         <button onclick="navigateArticleStep(-1)" ${!hasPrev ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-800">← Anterior</button>
         <button onclick="navigateArticleStep(1)" ${!hasNext ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-800">Siguiente →</button>
       </div>
     </div>
 
-    <!-- Breadcrumb pill -->
-    <div class="mb-4 px-4 py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-xs sm:text-sm font-semibold text-emerald-950 dark:text-emerald-100">
-      ${esc(ley.nombre_corto || ley.nombre)}${a.ubicacion ? ' - ' + esc(a.ubicacion) : ''}, artículo ${esc(a.numero)}
+    <!-- Contexto + Estados -->
+    <div class="mb-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 space-y-3">
+      <div class="px-3.5 py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-sm font-semibold text-emerald-950 dark:text-emerald-100">
+        ${esc(ley.nombre_corto || ley.nombre)}${a.ubicacion ? ' — ' + esc(a.ubicacion) : ''}, <strong>Artículo ${esc(a.numero)}</strong>${a.titulo_articulo ? ` · ${esc(a.titulo_articulo)}` : ''}
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${Object.entries(STATE_META).map(([k, v]) => `
+            <button onclick="setArticuloEstado('${a.id}', '${k}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+              a.estado === k ? 'ring-2 ring-slate-900 dark:ring-white ' + v.cell : 'border-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500'
+            }">${v.label}</button>
+          `).join('')}
+        </div>
+        <div class="flex items-center gap-3 text-xs">
+          <button onclick="incrementVuelta('${a.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold">+1 vuelta (${a.vueltas || 0})</button>
+          <span class="text-slate-400 hidden sm:inline">${a.ultimo_repaso ? 'Repasado: ' + new Date(a.ultimo_repaso).toLocaleDateString('es-ES') : 'Sin repasar'}</span>
+        </div>
+      </div>
     </div>
 
-    <!-- Selector de estado 1 clic -->
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3">
-      <div class="flex flex-wrap items-center gap-1.5">
-        ${Object.entries(STATE_META).map(([k, v]) => `
-          <button onclick="setArticuloEstado('${a.id}', '${k}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
-            a.estado === k ? 'ring-2 ring-slate-900 dark:ring-white ' + v.cell : 'border-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500'
-          }">${v.label}</button>
-        `).join('')}
-      </div>
-      <div class="flex items-center gap-3 text-xs">
-        <button onclick="incrementVuelta('${a.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold">
-          +1 vuelta (${a.vueltas || 0})
-        </button>
-      </div>
-    </div>
-
-    <!-- 2 columnas -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-      <!-- Izquierda -->
+      <!-- IZQUIERDA -->
       <div class="space-y-6">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-xs">
           <div class="px-4 py-2.5 bg-amber-400 text-slate-950 flex items-center justify-between">
-            <span class="font-bold text-sm">Artículo ${esc(a.numero)}${a.titulo_articulo ? ' · ' + esc(a.titulo_articulo) : ''}</span>
+            <span class="font-bold text-sm">Artículo ${esc(a.numero)}</span>
             <button onclick="editingOfficialText=!editingOfficialText; render()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-950/10 hover:bg-slate-950/20">
-              ${editingOfficialText ? 'Cancelar' : 'Editar texto oficial'}
+              ${editingOfficialText ? 'Cancelar' : 'Editar'}
             </button>
           </div>
           <div class="p-5">
             ${editingOfficialText ? `
-              <div class="space-y-3">
-                <div>
-                  <label class="block text-xs font-semibold mb-1">Ubicación (Título / Capítulo)</label>
-                  <input id="art-ubic-inp" value="${esc(a.ubicacion || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold mb-1">Título del artículo (opcional)</label>
-                  <input id="art-title-inp" value="${esc(a.titulo_articulo || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold mb-1">Texto oficial</label>
-                  <textarea id="art-official-ta" rows="10" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm leading-relaxed">${esc(a.texto_oficial || '')}</textarea>
-                </div>
-                <div class="flex justify-end">
-                  <button onclick="saveOfficialFields('${a.id}')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Guardar cambios</button>
-                </div>
+              <div class="space-y-2.5 mb-3">
+                <input id="art-ubic-inp" value="${esc(a.ubicacion || '')}" placeholder="Ubicación (ej. Título I · Capítulo II)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+                <input id="art-tit-inp" value="${esc(a.titulo_articulo || '')}" placeholder="Título corto del artículo (opcional)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+                <textarea id="art-official-ta" rows="10" placeholder="Texto oficial del artículo..." class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm leading-relaxed">${esc(a.texto_oficial || '')}</textarea>
+              </div>
+              <div class="flex justify-end">
+                <button onclick="saveOfficialFields('${a.id}')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Guardar artículo</button>
               </div>
             ` : `
               <div class="text-sm leading-relaxed whitespace-pre-line text-slate-800 dark:text-slate-200">
-                ${a.texto_oficial ? esc(a.texto_oficial) : '<span class="text-slate-400 italic">Sin texto oficial todavía. Pulsa "Editar texto oficial" para añadirlo.</span>'}
+                ${a.texto_oficial ? esc(a.texto_oficial) : '<span class="text-slate-400 italic">Sin texto oficial todavía. Pulsa "Editar" para pegarlo.</span>'}
               </div>
             `}
           </div>
@@ -1615,57 +1745,72 @@ function renderArticuloView(container) {
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-xs">
           <div class="px-4 py-2.5 bg-amber-400 text-slate-950 flex items-center justify-between">
             <span class="font-bold text-sm">Vinculaciones con otros artículos</span>
-            <button onclick="openLinkArticuloModal('${a.id}')" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-950/10 hover:bg-slate-950/20">+ Vincular artículo</button>
+            <button onclick="openLinkArticuloModal('${a.id}')" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-950/10 hover:bg-slate-950/20">+ Vincular</button>
           </div>
           <div class="p-4 space-y-2">
-            ${links.length === 0 ? `<p class="text-xs text-slate-400 italic">No hay artículos vinculados.</p>` : links.map(lk => `
-              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            ${links.length === 0 ? `<p class="text-xs text-slate-400 italic">Sin vinculaciones todavía.</p>` : links.map(lk => `
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60">
                 <button onclick="editingOfficialText=false; navigate('articulo', { articuloId: '${lk.otherArt.id}' })" class="text-left text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-                  ${esc(lk.otherLey?.nombre_corto || lk.otherLey?.nombre || 'Ley')} - Artículo ${esc(lk.otherArt.numero)}
+                  ${esc(lk.otherLey?.nombre_corto || lk.otherLey?.nombre || 'Ley')} — Artículo ${esc(lk.otherArt.numero)}
                 </button>
-                <button onclick="removeArticuloLink('${lk.linkId}')" class="text-slate-400 hover:text-rose-600 px-1.5 text-sm" title="Desvincular">×</button>
+                <button onclick="removeArticuloLink('${lk.linkId}')" class="text-slate-400 hover:text-rose-600 px-1.5 text-sm">×</button>
               </div>
             `).join('')}
           </div>
         </div>
       </div>
 
-      <!-- Derecha -->
+      <!-- DERECHA -->
       <div class="space-y-6">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-xs">
           <div class="px-4 py-2.5 bg-amber-400 text-slate-950 flex items-center justify-between">
-            <span class="font-bold text-sm">Explicación (con mis palabras)</span>
-            <span id="explicacion-save-badge" class="text-[11px] font-semibold opacity-80">${a.updated_at ? 'Guardado ' + new Date(a.updated_at).toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' }) : ''}</span>
+            <span class="font-bold text-sm">Explicación</span>
+            <span id="explicacion-save-badge" class="text-[11px] font-semibold opacity-80">Cmd/Ctrl+S para guardar</span>
           </div>
           <div class="p-4">
-            <textarea id="art-explicacion-ta" rows="11"
+            <textarea id="art-explicacion-ta" rows="10"
               oninput="document.getElementById('explicacion-save-badge').textContent='Sin guardar...'"
-              placeholder="Explica el artículo con tus palabras, añade reglas mnemotécnicas o detalles de examen..."
+              placeholder="Escribe aquí tu explicación con tus palabras, trucos o trampas de examen..."
               class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-sm leading-relaxed focus:ring-2 focus:ring-blue-500 outline-none">${esc(a.explicacion || '')}</textarea>
-            <div class="flex justify-end mt-2.5">
-              <button onclick="saveExplicacion('${a.id}')" class="px-4 py-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Guardar explicación</button>
+            <div class="flex justify-end mt-2">
+              <button onclick="saveExplicacion('${a.id}')" class="px-4 py-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Guardar</button>
             </div>
           </div>
         </div>
 
+        <!-- Imagen / Esquema -->
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 shadow-xs space-y-3">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-sm">Imagen / Esquema de apoyo</span>
-            ${a.imagen_url ? `<button onclick="clearArticuloImage('${a.id}')" class="text-xs text-rose-600 hover:underline">Quitar</button>` : ''}
+            <span class="font-bold text-sm">Imagen / Esquema</span>
+            ${a.imagen_url ? `<button onclick="clearArticuloImage('${a.id}')" class="text-xs font-semibold text-rose-600 hover:underline">Borrar imagen</button>` : ''}
           </div>
           ${a.imagen_url ? `
             <div class="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 cursor-zoom-in bg-slate-100 dark:bg-slate-800" onclick="openLightbox('${esc(a.imagen_url)}')">
-              <img src="${esc(a.imagen_url)}" alt="Esquema de apoyo" class="w-full max-h-72 object-contain mx-auto" />
+              <img src="${esc(a.imagen_url)}" alt="Esquema" class="w-full max-h-72 object-contain mx-auto" />
             </div>
           ` : ''}
           <div class="flex flex-col sm:flex-row gap-2">
-            <input id="art-img-url" type="url" placeholder="Pegar URL de imagen..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
-            <button onclick="saveArticuloImageUrl('${a.id}')" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold">Usar URL</button>
+            <input id="art-img-url" type="url" placeholder="Pegar enlace de imagen..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+            <button onclick="saveArticuloImageUrl('${a.id}')" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold">Usar enlace</button>
           </div>
           <label class="block text-center py-2.5 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-300">
-            📷 Subir imagen desde dispositivo (compresión automática)
+            📷 Subir imagen (comprimida automáticamente ≤ 1200px)
             <input type="file" accept="image/*" class="hidden" onchange="compressAndSaveArticuloImage(event, '${a.id}')" />
           </label>
+        </div>
+
+        <!-- Preguntas de Test de este artículo -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-sm">Preguntas de Test de este artículo</div>
+            <div class="text-xs text-slate-500">${artQuestions.length} pregunta(s) vinculada(s)</div>
+          </div>
+          <div class="flex gap-2">
+            ${artQuestions.length > 0 ? `
+              <button onclick="goToTestWithScope({ scopeType: 'ley', leyId: '${a.ley_id}', articuloId: '${a.id}' })" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Practicar</button>
+            ` : ''}
+            <button onclick="openQuestionModal(null, { leyId: '${a.ley_id}', articuloId: '${a.id}' })" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold">+ Añadir pregunta</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1682,49 +1827,61 @@ function navigateArticleStep(delta) {
 }
 
 async function setArticuloEstado(artId, estado) {
-  await dbUpdate('articulos', artId, { estado, ultimo_repaso: new Date().toISOString(), updated_at: new Date().toISOString() });
-  render();
+  try {
+    await dbUpdate('articulos', artId, { estado, ultimo_repaso: new Date().toISOString(), updated_at: new Date().toISOString() });
+    render();
+  } catch (_) {}
 }
 
 async function incrementVuelta(artId) {
   const a = db.articulos.find(x => x.id === artId);
-  await dbUpdate('articulos', artId, { vueltas: (a.vueltas || 0) + 1, ultimo_repaso: new Date().toISOString() });
-  render();
+  try {
+    await dbUpdate('articulos', artId, { vueltas: (a.vueltas || 0) + 1, ultimo_repaso: new Date().toISOString() });
+    render();
+  } catch (_) {}
 }
 
 async function saveOfficialFields(artId) {
-  await dbUpdate('articulos', artId, {
-    ubicacion: document.getElementById('art-ubic-inp').value.trim(),
-    titulo_articulo: document.getElementById('art-title-inp').value.trim(),
-    texto_oficial: document.getElementById('art-official-ta').value,
-    updated_at: new Date().toISOString()
-  });
-  editingOfficialText = false;
-  showToast('Artículo actualizado', 'success');
-  render();
+  try {
+    await dbUpdate('articulos', artId, {
+      ubicacion: document.getElementById('art-ubic-inp').value.trim(),
+      titulo_articulo: document.getElementById('art-tit-inp').value.trim(),
+      texto_oficial: document.getElementById('art-official-ta').value,
+      updated_at: new Date().toISOString()
+    });
+    editingOfficialText = false;
+    showToast('Artículo guardado', 'success');
+    render();
+  } catch (_) {}
 }
 
 async function saveExplicacion(artId) {
   const ta = document.getElementById('art-explicacion-ta');
   if (!ta) return;
-  const now = new Date().toISOString();
-  await dbUpdate('articulos', artId, { explicacion: ta.value, updated_at: now });
-  const badge = document.getElementById('explicacion-save-badge');
-  if (badge) badge.textContent = 'Guardado ' + new Date(now).toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' });
-  showToast('Explicación guardada', 'success');
+  try {
+    await dbUpdate('articulos', artId, { explicacion: ta.value, updated_at: new Date().toISOString() });
+    const badge = document.getElementById('explicacion-save-badge');
+    if (badge) badge.textContent = 'Guardado ✓';
+    showToast('Explicación guardada', 'success');
+  } catch (_) {}
 }
 
 async function saveArticuloImageUrl(artId) {
   const url = document.getElementById('art-img-url').value.trim();
   if (!url) return;
-  await dbUpdate('articulos', artId, { imagen_url: url, updated_at: new Date().toISOString() });
-  showToast('Imagen guardada', 'success');
-  render();
+  try {
+    await dbUpdate('articulos', artId, { imagen_url: url });
+    showToast('Imagen guardada', 'success');
+    render();
+  } catch (_) {}
 }
 
 async function clearArticuloImage(artId) {
-  await dbUpdate('articulos', artId, { imagen_url: '', updated_at: new Date().toISOString() });
-  render();
+  try {
+    await dbUpdate('articulos', artId, { imagen_url: '' });
+    showToast('Imagen borrada', 'info');
+    render();
+  } catch (_) {}
 }
 
 function compressAndSaveArticuloImage(e, artId) {
@@ -1734,16 +1891,21 @@ function compressAndSaveArticuloImage(e, artId) {
   reader.onload = ev => {
     const img = new Image();
     img.onload = async () => {
-      const maxWidth = 1200;
+      const maxDim = 1200;
       let w = img.width, h = img.height;
-      if (w > maxWidth) { h = Math.round(h * maxWidth / w); w = maxWidth; }
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
       const canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
       canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-      await dbUpdate('articulos', artId, { imagen_url: dataUrl, updated_at: new Date().toISOString() });
-      showToast('Imagen comprimida y guardada', 'success');
-      render();
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+      try {
+        await dbUpdate('articulos', artId, { imagen_url: dataUrl });
+        showToast('Imagen comprimida y guardada', 'success');
+        render();
+      } catch (_) {}
     };
     img.src = ev.target.result;
   };
@@ -1752,7 +1914,7 @@ function compressAndSaveArticuloImage(e, artId) {
 
 function openLightbox(src) {
   document.getElementById('lightbox-root').innerHTML = `
-    <div class="fixed inset-0 z-[110] bg-black/85 flex items-center justify-center p-4 cursor-zoom-out" onclick="document.getElementById('lightbox-root').innerHTML=''">
+    <div class="fixed inset-0 z-[130] bg-black/85 flex items-center justify-center p-4 cursor-zoom-out" onclick="document.getElementById('lightbox-root').innerHTML=''">
       <img src="${src}" class="max-w-full max-h-[92vh] rounded-2xl shadow-2xl" />
     </div>
   `;
@@ -1809,9 +1971,30 @@ async function removeArticuloLink(linkId) {
   render();
 }
 
-// =========================================================================
+// Modal rápido para consultar un artículo sin salir de un test
+function openArticleQuickModal(articuloId) {
+  const a = db.articulos.find(x => x.id === articuloId);
+  if (!a) return;
+  const ley = db.leyes.find(l => l.id === a.ley_id);
+  openModal(`${esc(ley?.nombre_corto || ley?.nombre || 'Ley')} — Artículo ${esc(a.numero)}`, `
+    <div class="space-y-4 text-sm">
+      ${a.ubicacion ? `<div class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">${esc(a.ubicacion)}</div>` : ''}
+      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 whitespace-pre-line leading-relaxed">
+        ${a.texto_oficial ? esc(a.texto_oficial) : '<span class="text-slate-400 italic">Sin texto oficial cargado.</span>'}
+      </div>
+      ${a.explicacion ? `
+        <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900">
+          <div class="text-xs font-bold text-amber-800 dark:text-amber-300 mb-1">Tu explicación:</div>
+          <div class="whitespace-pre-line text-xs">${esc(a.explicacion)}</div>
+        </div>
+      ` : ''}
+    </div>
+  `, 'max-w-2xl');
+}
+
+// ============================================================================
 // VISTA 5: BIBLIOTECA CENTRAL DE LEYES
-// =========================================================================
+// ============================================================================
 function renderLeyesView(container) {
   container.innerHTML = `
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
@@ -1860,21 +2043,21 @@ function openLeyModal(leyId = null) {
     <form onsubmit="saveLeyForm(event, '${leyId || ''}')" class="space-y-3">
       <div>
         <label class="block text-xs font-semibold mb-1">Nombre completo *</label>
-        <input name="nombre" required value="${esc(l.nombre || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        <input name="nombre" required value="${esc(l.nombre || '')}" placeholder="Ej. Constitución Española de 1978" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-semibold mb-1">Nombre corto</label>
-          <input name="nombre_corto" value="${esc(l.nombre_corto || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          <input name="nombre_corto" value="${esc(l.nombre_corto || '')}" placeholder="Ej. Constitución" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         </div>
         <div>
-          <label class="block text-xs font-semibold mb-1">Código BOE (opcional)</label>
-          <input name="codigo_boe" value="${esc(l.codigo_boe || '')}" placeholder="BOE-A-..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          <label class="block text-xs font-semibold mb-1">Código BOE</label>
+          <input name="codigo_boe" value="${esc(l.codigo_boe || '')}" placeholder="BOE-A-1978-31229" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         </div>
       </div>
       <div>
         <label class="block text-xs font-semibold mb-1">URL del BOE</label>
-        <input name="url_boe" type="url" value="${esc(l.url_boe || '')}" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        <input name="url_boe" type="url" value="${esc(l.url_boe || '')}" placeholder="https://www.boe.es/..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
       </div>
       <div class="flex justify-between pt-2">
         ${leyId ? `<button type="button" onclick="confirmDeleteLey('${leyId}')" class="text-xs font-semibold text-rose-600 hover:underline">Eliminar ley</button>` : '<span></span>'}
@@ -1892,15 +2075,17 @@ async function saveLeyForm(e, leyId) {
   const payload = Object.fromEntries(new FormData(e.target).entries());
   payload.codigo_boe = payload.codigo_boe.trim() ? payload.codigo_boe.trim() : null;
   if (!payload.nombre_corto.trim()) payload.nombre_corto = payload.nombre;
-  if (leyId) await dbUpdate('leyes', leyId, payload);
-  else await dbInsert('leyes', payload);
-  closeModal();
-  showToast('Ley guardada', 'success');
-  render();
+  try {
+    if (leyId) await dbUpdate('leyes', leyId, payload);
+    else await dbInsert('leyes', payload);
+    closeModal();
+    showToast('Ley guardada', 'success');
+    render();
+  } catch (_) {}
 }
 
 function confirmDeleteLey(leyId) {
-  confirmDialog('Eliminar ley', 'Se borrará esta ley y todos sus artículos de tu biblioteca.', async () => {
+  confirmDialog('Eliminar ley', 'Se borrará esta ley y todos sus artículos.', async () => {
     await dbDelete('leyes', leyId);
     closeModal();
     navigate('leyes');
@@ -1914,7 +2099,7 @@ function renderLeyDetailView(container) {
 
   container.innerHTML = `
     <div class="mb-4">
-      <button onclick="navigate('leyes')" class="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">← Volver a Biblioteca de Leyes</button>
+      <button onclick="navigate('leyes')" class="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">← Volver a Leyes</button>
     </div>
 
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1924,15 +2109,16 @@ function renderLeyDetailView(container) {
         ${l.url_boe ? `<a href="${esc(l.url_boe)}" target="_blank" rel="noopener" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">Abrir en el BOE ↗</a>` : ''}
       </div>
       <div class="flex flex-wrap gap-2">
-        <button onclick="openCreateRangeInLeyModal('${l.id}')" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">+ Crear por rango</button>
-        <button onclick="openBulkBoePasteModal('${l.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Pegar texto (BOE)</button>
-        <button onclick="openLeyModal('${l.id}')" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Editar</button>
+        <button onclick="openSingleArticleModal('${l.id}')" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">+ Añadir artículo</button>
+        <button onclick="openCreateRangeInLeyModal('${l.id}')" class="px-3 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Crear rango rápido</button>
+        <button onclick="openBulkBoePasteModal('${l.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Volcado rápido por texto</button>
+        <button onclick="openLeyModal('${l.id}')" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Editar</button>
       </div>
     </div>
 
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5">
       <div class="text-xs font-semibold text-slate-500 mb-3">Artículos (${arts.length}):</div>
-      ${arts.length === 0 ? `<p class="text-sm text-slate-400">Sin artículos aún. Crea un rango (ej. 1-55) o pega el texto del BOE.</p>` : `
+      ${arts.length === 0 ? `<p class="text-sm text-slate-400">Sin artículos aún.</p>` : `
         <div class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
           ${arts.map(a => `
             <button onclick="openArticleFromLey('${a.id}', '${l.id}')" class="py-2 px-1 rounded-xl border text-xs sm:text-sm font-semibold text-center transition hover:scale-105 ${(STATE_META[a.estado] || STATE_META.sin_tocar).cell}">
@@ -1947,12 +2133,55 @@ function renderLeyDetailView(container) {
 
 function openArticleFromLey(articuloId, leyId) {
   const navContext = db.articulos.filter(a => a.ley_id === leyId).sort((a, b) => a.numero_orden - b.numero_orden).map(a => a.id);
-  editingOfficialText = false;
   navigate('articulo', { articuloId, navContext, returnView: 'ley_detalle' });
 }
 
+function openSingleArticleModal(leyId) {
+  openModal('Añadir artículo', `
+    <form onsubmit="saveSingleArticle(event, '${leyId}')" class="space-y-3">
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Número *</label>
+          <input name="numero" required placeholder="Ej. 14 o 10 bis" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        </div>
+        <div class="col-span-2">
+          <label class="block text-xs font-semibold mb-1">Ubicación</label>
+          <input name="ubicacion" placeholder="Título I · Capítulo II" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Título corto</label>
+        <input name="titulo_articulo" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Texto oficial</label>
+        <textarea name="texto_oficial" rows="6" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Guardar</button>
+      </div>
+    </form>
+  `);
+}
+
+async function saveSingleArticle(e, leyId) {
+  e.preventDefault();
+  const payload = Object.fromEntries(new FormData(e.target).entries());
+  payload.ley_id = leyId;
+  payload.numero = payload.numero.trim();
+  payload.numero_orden = parseArticleOrder(payload.numero);
+  payload.estado = 'sin_tocar';
+  try {
+    await dbInsert('articulos', payload);
+    closeModal();
+    showToast('Artículo creado', 'success');
+    render();
+  } catch (_) {}
+}
+
 function openCreateRangeInLeyModal(leyId) {
-  openModal('Crear artículos por rango', `
+  openModal('Crear rango rápido de artículos', `
     <form onsubmit="saveRangeInLey(event, '${leyId}')" class="space-y-4">
       <input id="ley-range-inp" required placeholder="Ej. 1-55  o  1, 2, 10 bis" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
       <div class="flex justify-end gap-2">
@@ -1979,13 +2208,13 @@ async function saveRangeInLey(e, leyId) {
 }
 
 function openBulkBoePasteModal(leyId) {
-  openModal('Pegar texto de artículos (BOE)', `
+  openModal('Volcado rápido por texto', `
     <form onsubmit="parseAndSaveBoeText(event, '${leyId}')" class="space-y-3">
-      <p class="text-xs text-slate-500">Pega varios artículos con encabezados tipo <code>Artículo 1.</code> y el sistema los separará automáticamente.</p>
-      <textarea id="boe-paste-ta" rows="10" required placeholder="Artículo 1.&#10;Texto del artículo 1...&#10;&#10;Artículo 2.&#10;Texto del artículo 2..." class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
+      <p class="text-xs text-slate-500">Pega texto que contenga varios encabezados <code>Artículo 1.</code>, <code>Artículo 2.</code>, etc. Se crearán o actualizarán automáticamente.</p>
+      <textarea id="boe-paste-ta" rows="10" required placeholder="Artículo 1.&#10;1. España se constituye..." class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Detectar y guardar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Extraer y guardar</button>
       </div>
     </form>
   `, 'max-w-2xl');
@@ -1996,10 +2225,7 @@ async function parseAndSaveBoeText(e, leyId) {
   const raw = document.getElementById('boe-paste-ta').value;
   const regex = /(?:^|\n)\s*Art[ií]culo\s+(\d+(?:\s*(?:bis|ter|quater))?)\.?\s*([^\n]*)/gi;
   const matches = [...raw.matchAll(regex)];
-  if (!matches.length) {
-    showToast('No se detectaron encabezados tipo "Artículo 1."', 'warn');
-    return;
-  }
+  if (!matches.length) { showToast('No se detectaron encabezados "Artículo X."', 'warn'); return; }
 
   const existingMap = new Map(db.articulos.filter(a => a.ley_id === leyId).map(a => [a.numero.toLowerCase(), a]));
   const toInsert = [];
@@ -2027,9 +2253,9 @@ async function parseAndSaveBoeText(e, leyId) {
   render();
 }
 
-// =========================================================================
+// ============================================================================
 // VISTA 6: COMPARADOR DE TEMARIOS
-// =========================================================================
+// ============================================================================
 function renderCompararView(container) {
   if (ui.compareIds.length === 0 && db.oposiciones.length >= 2) {
     ui.compareIds = [db.oposiciones[0].id, db.oposiciones[1].id];
@@ -2072,11 +2298,14 @@ function renderCompararView(container) {
     return false;
   }
 
-  let overlapPct = 0;
+  let overlapPct = 0, sharedArtsCount = 0;
   if (selected.length >= 2) {
     const sA = db.temario_subtemas.filter(s => s.oposicion_id === selected[0].id);
     const matchesA = sA.filter(s => isMatchWithOther(s, selected[0].id)).length;
     overlapPct = sA.length ? Math.round((matchesA / sA.length) * 100) : 0;
+    const artsA = new Set(sA.flatMap(s => [...(subArtIds.get(s.id) || [])]));
+    const artsB = new Set(db.temario_subtemas.filter(s => s.oposicion_id === selected[1].id).flatMap(s => [...(subArtIds.get(s.id) || [])]));
+    artsA.forEach(id => { if (artsB.has(id)) sharedArtsCount++; });
   }
 
   const q = norm(ui.compareSearch);
@@ -2085,7 +2314,7 @@ function renderCompararView(container) {
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
       <div>
         <h1 class="text-2xl font-bold tracking-tight">Comparador de Temarios</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400">Compara 2 o 3 oposiciones en paralelo y resalta coincidencias</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Compara 2 o 3 oposiciones en paralelo y detecta temario común</p>
       </div>
       <button onclick="openSinonimosModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
         Sinónimos jurídicos (${db.sinonimos_comparador.length})
@@ -2094,41 +2323,31 @@ function renderCompararView(container) {
 
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 mb-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
       <div class="flex flex-wrap gap-2">
-        ${db.oposiciones.length === 0 ? `<span class="text-xs text-slate-400">Crea al menos 2 oposiciones para comparar.</span>` : db.oposiciones.map(o => {
+        ${db.oposiciones.map(o => {
           const active = ui.compareIds.includes(o.id);
-          return `
-            <button onclick="toggleCompareOpo('${o.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
-              active ? 'bg-slate-900 text-white dark:bg-blue-600 border-transparent' : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-            }">${esc(o.icono || '📚')} ${esc(o.nombre)}</button>
-          `;
+          return `<button onclick="toggleCompareOpo('${o.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${active ? 'bg-slate-900 text-white dark:bg-blue-600 border-transparent' : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">${esc(o.icono || '📚')} ${esc(o.nombre)}</button>`;
         }).join('')}
       </div>
-      <input type="search" value="${esc(ui.compareSearch)}" oninput="ui.compareSearch=this.value; render()" placeholder="Filtrar todas las columnas..." class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:w-64" />
+      <input type="search" value="${esc(ui.compareSearch)}" oninput="ui.compareSearch=this.value; render()" placeholder="Filtrar columnas..." class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:w-64" />
     </div>
 
     ${selected.length >= 2 ? `
-      <div class="mb-4 text-xs">
-        <span class="px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 font-semibold">Coincidencia aproximada: ${overlapPct}%</span>
+      <div class="mb-4 flex flex-wrap gap-3 text-xs">
+        <span class="px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 font-semibold">Coincidencia aprox.: ${overlapPct}%</span>
+        <span class="px-3 py-1.5 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 font-semibold">Artículos compartidos: ${sharedArtsCount}</span>
       </div>
     ` : ''}
 
     <div class="grid grid-cols-1 ${selected.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'} gap-4">
       ${selected.map(o => {
-        const subs = db.temario_subtemas
-          .filter(s => s.oposicion_id === o.id)
-          .filter(s => !q || norm(s.titulo).includes(q) || norm(s.bloque).includes(q));
+        const subs = db.temario_subtemas.filter(s => s.oposicion_id === o.id).filter(s => !q || norm(s.titulo).includes(q) || norm(s.bloque).includes(q));
         return `
           <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4">
             <div class="font-bold text-base pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">${esc(o.icono || '📚')} ${esc(o.nombre)}</div>
             <div class="space-y-2">
               ${subs.map(s => {
                 const match = selected.length >= 2 && isMatchWithOther(s, o.id);
-                return `
-                  <div class="p-2.5 rounded-xl text-xs border ${match ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800' : 'border-slate-100 dark:border-slate-800'}">
-                    <span class="font-bold text-slate-400 mr-1.5">${esc(s.bloque)} #${esc(s.tema_num)}</span>
-                    <span class="font-medium">${esc(s.titulo)}</span>
-                  </div>
-                `;
+                return `<div class="p-2.5 rounded-xl text-xs border ${match ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800' : 'border-slate-100 dark:border-slate-800'}"><span class="font-bold text-slate-400 mr-1.5">${esc(s.bloque)} #${esc(s.tema_num)}</span><span class="font-medium">${esc(s.titulo)}</span></div>`;
               }).join('')}
             </div>
           </div>
@@ -2158,7 +2377,7 @@ function openSinonimosModal() {
         `).join('')}
       </div>
       <form onsubmit="addSinonimo(event)" class="flex gap-2 pt-2">
-        <input id="new-syn-inp" required placeholder="ej. lpac, ley 39/2015, procedimiento administrativo" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+        <input id="new-syn-inp" required placeholder="ej. ley 39/2015, lpac, procedimiento administrativo" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
         <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Añadir</button>
       </form>
     </div>
@@ -2180,9 +2399,682 @@ async function deleteSinonimo(id) {
   render();
 }
 
-// =========================================================================
+// ============================================================================
+// VISTA 7: FASE 4 — MÓDULO COMPLETO DE TESTS
+// ============================================================================
+function stopTestTimer() {
+  if (testTimerInterval) { clearInterval(testTimerInterval); testTimerInterval = null; }
+}
+
+function renderTestsView(container) {
+  if (ui.activeTest) {
+    if (ui.activeTest.finished) renderTestResults(container);
+    else renderActiveTest(container);
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Tests</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Practica por oposición, bloque, tema, subtema o artículo</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openQuestionModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">+ Añadir pregunta</button>
+        <button onclick="openImportQuestionsModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">Importar Excel / CSV</button>
+      </div>
+    </div>
+
+    <div class="flex gap-2 mb-5 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <button onclick="ui.testsTab='lanzar'; render()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold ${ui.testsTab === 'lanzar' ? 'bg-slate-900 text-white dark:bg-blue-600' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}">Lanzar Test</button>
+      <button onclick="ui.testsTab='banco'; render()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold ${ui.testsTab === 'banco' ? 'bg-slate-900 text-white dark:bg-blue-600' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}">Banco de Preguntas (${db.preguntas_test.length})</button>
+    </div>
+
+    <div id="tests-tab-body"></div>
+  `;
+
+  const body = document.getElementById('tests-tab-body');
+  if (ui.testsTab === 'lanzar') renderTestLauncher(body);
+  else renderQuestionBank(body);
+}
+
+function renderTestLauncher(container) {
+  const cfg = ui.testConfig;
+  const availablePool = collectQuestionsForConfig(cfg);
+
+  // Opciones dinámicas de Bloque / Tema / Subtema si scopeType === 'oposicion'
+  const opoSubs = cfg.opoId ? db.temario_subtemas.filter(s => s.oposicion_id === cfg.opoId) : [];
+  const bloques = [...new Set(opoSubs.map(s => s.bloque || 'General'))];
+  const subsAfterBloque = cfg.bloque ? opoSubs.filter(s => (s.bloque || 'General') === cfg.bloque) : opoSubs;
+  const temas = [...new Set(subsAfterBloque.map(s => String(s.tema_num)))];
+  const subsAfterTema = cfg.temaNum ? subsAfterBloque.filter(s => String(s.tema_num) === String(cfg.temaNum)) : subsAfterBloque;
+
+  const leyArts = cfg.leyId ? db.articulos.filter(a => a.ley_id === cfg.leyId).sort((a, b) => a.numero_orden - b.numero_orden) : [];
+
+  container.innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 space-y-5">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">1. Ámbito del Test</label>
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            ${[['oposicion', 'Por Oposición'], ['ley', 'Por Ley / Artículo'], ['all', 'Todo el banco']].map(([k, lbl]) => `
+              <button onclick="ui.testConfig.scopeType='${k}'; render()" class="py-2 px-3 rounded-xl text-xs font-semibold border transition ${cfg.scopeType === k ? 'bg-slate-900 text-white dark:bg-blue-600 border-transparent' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">${lbl}</button>
+            `).join('')}
+          </div>
+
+          ${cfg.scopeType === 'oposicion' ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Oposición</label>
+                <select onchange="ui.testConfig.opoId=this.value; ui.testConfig.bloque=''; ui.testConfig.temaNum=''; ui.testConfig.subtemaId=''; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                  <option value="">Selecciona oposición...</option>
+                  ${db.oposiciones.map(o => `<option value="${o.id}" ${cfg.opoId === o.id ? 'selected' : ''}>${esc(o.nombre)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Bloque (opcional)</label>
+                <select onchange="ui.testConfig.bloque=this.value; ui.testConfig.temaNum=''; ui.testConfig.subtemaId=''; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                  <option value="">Todos los bloques</option>
+                  ${bloques.map(b => `<option value="${esc(b)}" ${cfg.bloque === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Tema # (opcional)</label>
+                <select onchange="ui.testConfig.temaNum=this.value; ui.testConfig.subtemaId=''; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                  <option value="">Todos los temas</option>
+                  ${temas.map(t => `<option value="${esc(t)}" ${String(cfg.temaNum) === String(t) ? 'selected' : ''}>Tema ${esc(t)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Subtema (opcional)</label>
+                <select onchange="ui.testConfig.subtemaId=this.value; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                  <option value="">Todos los subtemas</option>
+                  ${subsAfterTema.map(s => `<option value="${s.id}" ${cfg.subtemaId === s.id ? 'selected' : ''}>#${esc(s.tema_num)} · ${esc(s.titulo)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          ` : ''}
+
+          ${cfg.scopeType === 'ley' ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Ley</label>
+                <select onchange="ui.testConfig.leyId=this.value; ui.testConfig.articuloId=''; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                  <option value="">Selecciona ley...</option>
+                  ${db.leyes.map(l => `<option value="${l.id}" ${cfg.leyId === l.id ? 'selected' : ''}>${esc(l.nombre_corto || l.nombre)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Artículo (opcional)</label>
+                <select onchange="ui.testConfig.articuloId=this.value; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                  <option value="">Todos los artículos</option>
+                  ${leyArts.map(a => `<option value="${a.id}" ${cfg.articuloId === a.id ? 'selected' : ''}>Artículo ${esc(a.numero)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Filtro de preguntas</label>
+            <select onchange="ui.testConfig.filterMode=this.value; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+              <option value="all" ${cfg.filterMode === 'all' ? 'selected' : ''}>Todas</option>
+              <option value="failed" ${cfg.filterMode === 'failed' ? 'selected' : ''}>Solo falladas alguna vez</option>
+              <option value="most_failed" ${cfg.filterMode === 'most_failed' ? 'selected' : ''}>Priorizar más falladas</option>
+              <option value="unseen" ${cfg.filterMode === 'unseen' ? 'selected' : ''}>Nunca respondidas</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Cantidad de preguntas</label>
+            <select onchange="ui.testConfig.quantity=this.value; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+              ${[['10','10 preguntas'],['20','20 preguntas'],['30','30 preguntas'],['50','50 preguntas'],['all','Todas las disponibles']].map(([v, l]) => `<option value="${v}" ${cfg.quantity === v ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Modo de corrección</label>
+            <select onchange="ui.testConfig.mode=this.value; render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+              <option value="inmediata" ${cfg.mode === 'inmediata' ? 'selected' : ''}>Corrección inmediata</option>
+              <option value="examen" ${cfg.mode === 'examen' ? 'selected' : ''}>Modo examen (corrige al final)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Penalización por fallo</label>
+            <select onchange="ui.testConfig.penalty=parseFloat(this.value); render()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+              <option value="0" ${cfg.penalty === 0 ? 'selected' : ''}>Sin penalización (0)</option>
+              <option value="0.25" ${cfg.penalty === 0.25 ? 'selected' : ''}>-1/4 (-0.25)</option>
+              <option value="0.33" ${cfg.penalty === 0.33 ? 'selected' : ''}>-1/3 (-0.33)</option>
+              <option value="0.5" ${cfg.penalty === 0.5 ? 'selected' : ''}>-1/2 (-0.50)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-5 pt-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" ${cfg.shuffleQuestions ? 'checked' : ''} onchange="ui.testConfig.shuffleQuestions=this.checked" class="rounded" /> Barajar preguntas
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" ${cfg.shuffleOptions ? 'checked' : ''} onchange="ui.testConfig.shuffleOptions=this.checked" class="rounded" /> Barajar opciones
+          </label>
+        </div>
+      </div>
+
+      <!-- Tarjeta resumen y botón Comenzar -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 flex flex-col justify-between">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Disponibles con estos filtros</div>
+          <div class="text-5xl font-bold mt-2 ${availablePool.length > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-slate-300'}">${availablePool.length}</div>
+          <p class="text-xs text-slate-500 mt-2">
+            Incluye preguntas vinculadas directamente a los subtemas seleccionados y a cualquiera de sus artículos asignados.
+          </p>
+        </div>
+        <button onclick="startConfiguredTest()" ${availablePool.length === 0 ? 'disabled' : ''} class="mt-6 w-full py-3.5 rounded-2xl bg-slate-900 dark:bg-blue-600 hover:opacity-90 disabled:opacity-35 text-white font-bold text-sm transition shadow-sm">
+          Comenzar Test
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function startConfiguredTest(customItems = null) {
+  const cfg = { ...ui.testConfig };
+  let pool = customItems ? [...customItems] : collectQuestionsForConfig(cfg);
+  if (!pool.length) { showToast('No hay preguntas disponibles con esos filtros', 'warn'); return; }
+
+  if (cfg.shuffleQuestions && cfg.filterMode !== 'most_failed') pool = shuffleArr(pool);
+  if (!customItems && cfg.quantity !== 'all') pool = pool.slice(0, parseInt(cfg.quantity, 10));
+
+  const items = pool.map(q => {
+    const opts = [
+      { key: 'A', text: q.opcion_a },
+      { key: 'B', text: q.opcion_b },
+      { key: 'C', text: q.opcion_c },
+      { key: 'D', text: q.opcion_d }
+    ];
+    return { q, options: cfg.shuffleOptions ? shuffleArr(opts) : opts };
+  });
+
+  stopTestTimer();
+  ui.activeTest = {
+    items, idx: 0, answers: {}, revealed: {}, startedAt: Date.now(), elapsedSec: 0,
+    finished: false, reviewFilter: 'all', config: cfg
+  };
+  testTimerInterval = setInterval(() => {
+    if (ui.activeTest && !ui.activeTest.finished) {
+      ui.activeTest.elapsedSec = Math.floor((Date.now() - ui.activeTest.startedAt) / 1000);
+      const tEl = document.getElementById('test-timer-display');
+      if (tEl) tEl.textContent = formatDuration(ui.activeTest.elapsedSec);
+    }
+  }, 1000);
+  render();
+}
+
+function renderActiveTest(container) {
+  const t = ui.activeTest;
+  const item = t.items[t.idx];
+  const q = item.q;
+  const chosen = t.answers[q.id];
+  const isRevealed = Boolean(t.revealed[q.id]);
+  const pct = Math.round(((t.idx + 1) / t.items.length) * 100);
+
+  container.innerHTML = `
+    <div class="max-w-3xl mx-auto">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <button onclick="confirmAbortTest()" class="text-xs font-semibold text-slate-500 hover:text-rose-600">✕ Salir del test</button>
+        <div class="flex items-center gap-3 text-xs font-semibold">
+          <span class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800">Pregunta ${t.idx + 1} / ${t.items.length}</span>
+          <span id="test-timer-display" class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono">${formatDuration(t.elapsedSec)}</span>
+        </div>
+      </div>
+
+      <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mb-6">
+        <div class="h-full bg-blue-600 transition-all" style="width:${pct}%"></div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xs">
+        <h2 class="text-base sm:text-lg font-bold leading-snug mb-5">${esc(q.enunciado)}</h2>
+
+        <div class="space-y-2.5">
+          ${item.options.map((opt, i) => {
+            const letter = ['A','B','C','D'][i];
+            let style = 'border-slate-200 dark:border-slate-700 hover:border-blue-500';
+            if (isRevealed) {
+              if (opt.key === q.correcta) style = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100';
+              else if (chosen === opt.key) style = 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100';
+            } else if (chosen === opt.key) {
+              style = 'border-blue-600 bg-blue-50 dark:bg-blue-950/40';
+            }
+            return `
+              <button onclick="selectTestOption('${q.id}', '${opt.key}')" ${isRevealed ? 'disabled' : ''}
+                class="w-full text-left p-3.5 rounded-2xl border-2 text-sm transition flex items-start gap-3 ${style}">
+                <span class="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs font-bold shrink-0">${letter}</span>
+                <span>${esc(opt.text)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        ${isRevealed ? `
+          <div class="mt-5 p-4 rounded-2xl ${chosen === q.correcta ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900' : 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900'} border text-xs space-y-2">
+            <div class="font-bold text-sm">${chosen === q.correcta ? '✓ ¡Correcto!' : '✕ Incorrecto'}</div>
+            ${q.explicacion_fallo ? `<p class="text-slate-700 dark:text-slate-300 leading-relaxed">${esc(q.explicacion_fallo)}</p>` : ''}
+            ${q.articulo_id ? `<button onclick="openArticleQuickModal('${q.articulo_id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-semibold">📖 Ver artículo</button>` : ''}
+          </div>
+        ` : ''}
+
+        <div class="flex items-center justify-between gap-2 mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <button onclick="ui.activeTest.idx--; render()" ${t.idx === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold disabled:opacity-35">← Anterior</button>
+          <div class="flex gap-2">
+            ${t.config.mode === 'examen' && chosen ? `<button onclick="delete ui.activeTest.answers['${q.id}']; render()" class="px-3 py-2 rounded-xl text-xs text-slate-500 hover:underline">Dejar en blanco</button>` : ''}
+            ${t.idx < t.items.length - 1
+              ? `<button onclick="ui.activeTest.idx++; render()" class="px-5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Siguiente →</button>`
+              : `<button onclick="finishActiveTest()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Finalizar y corregir</button>`}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function selectTestOption(qId, optKey) {
+  const t = ui.activeTest;
+  if (!t || t.revealed[qId]) return;
+  t.answers[qId] = optKey;
+  if (t.config.mode === 'inmediata') {
+    t.revealed[qId] = true;
+    const q = db.preguntas_test.find(x => x.id === qId);
+    if (q) {
+      const ok = optKey === q.correcta;
+      try {
+        await dbUpdate('preguntas_test', q.id, {
+          aciertos: (q.aciertos || 0) + (ok ? 1 : 0),
+          fallos: (q.fallos || 0) + (ok ? 0 : 1),
+          ultima_vez: new Date().toISOString()
+        });
+      } catch (_) {}
+    }
+  }
+  render();
+}
+
+async function finishActiveTest() {
+  const t = ui.activeTest;
+  stopTestTimer();
+  t.finished = true;
+
+  // En modo examen, guardar ahora aciertos/fallos en Supabase
+  if (t.config.mode === 'examen') {
+    for (const item of t.items) {
+      const ans = t.answers[item.q.id];
+      if (!ans) continue;
+      const ok = ans === item.q.correcta;
+      try {
+        await dbUpdate('preguntas_test', item.q.id, {
+          aciertos: (item.q.aciertos || 0) + (ok ? 1 : 0),
+          fallos: (item.q.fallos || 0) + (ok ? 0 : 1),
+          ultima_vez: new Date().toISOString()
+        });
+      } catch (_) {}
+    }
+  }
+  render();
+}
+
+function confirmAbortTest() {
+  confirmDialog('Salir del test', '¿Quieres abandonar el test actual?', () => {
+    stopTestTimer();
+    ui.activeTest = null;
+    render();
+  });
+}
+
+function renderTestResults(container) {
+  const t = ui.activeTest;
+  let aciertos = 0, fallos = 0, blanco = 0;
+  const failedQuestions = [];
+
+  t.items.forEach(item => {
+    const ans = t.answers[item.q.id];
+    if (!ans) blanco++;
+    else if (ans === item.q.correcta) aciertos++;
+    else { fallos++; failedQuestions.push(item.q); }
+  });
+
+  const neta = Math.max(0, aciertos - (fallos * t.config.penalty));
+  const nota10 = t.items.length ? ((neta / t.items.length) * 10).toFixed(2) : '0.00';
+
+  const visibleItems = t.reviewFilter === 'failed'
+    ? t.items.filter(it => t.answers[it.q.id] && t.answers[it.q.id] !== it.q.correcta)
+    : t.items;
+
+  container.innerHTML = `
+    <div class="max-w-4xl mx-auto space-y-6">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 text-center">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Resultado del Test · ${formatDuration(t.elapsedSec)}</div>
+        <div class="text-5xl font-bold mt-2 ${parseFloat(nota10) >= 5 ? 'text-emerald-600' : 'text-rose-600'}">${nota10} <span class="text-xl text-slate-400">/ 10</span></div>
+        <div class="text-xs text-slate-500 mt-1">Puntuación neta: ${neta.toFixed(2)} / ${t.items.length} (penalización -${t.config.penalty})</div>
+
+        <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mt-5 text-xs">
+          <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold">✓ ${aciertos} Aciertos</div>
+          <div class="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-bold">✕ ${fallos} Fallos</div>
+          <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold">— ${blanco} Blanco</div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-2 mt-6">
+          <button onclick="ui.activeTest=null; render()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Volver a Tests</button>
+          ${failedQuestions.length > 0 ? `<button onclick="repeatFailedQuestions()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Repetir solo las falladas (${failedQuestions.length})</button>` : ''}
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Revisión</h3>
+        <div class="flex gap-1.5">
+          <button onclick="ui.activeTest.reviewFilter='all'; render()" class="px-3 py-1 rounded-xl text-xs font-semibold ${t.reviewFilter === 'all' ? 'bg-slate-900 text-white dark:bg-blue-600' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">Todas (${t.items.length})</button>
+          <button onclick="ui.activeTest.reviewFilter='failed'; render()" class="px-3 py-1 rounded-xl text-xs font-semibold ${t.reviewFilter === 'failed' ? 'bg-rose-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">Solo falladas (${fallos})</button>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        ${visibleItems.map((it, idx) => {
+          const ans = t.answers[it.q.id];
+          const ok = ans === it.q.correcta;
+          const optMap = { A: it.q.opcion_a, B: it.q.opcion_b, C: it.q.opcion_c, D: it.q.opcion_d };
+          return `
+            <div class="bg-white dark:bg-slate-900 border ${!ans ? 'border-slate-200 dark:border-slate-800' : (ok ? 'border-emerald-300 dark:border-emerald-800' : 'border-rose-300 dark:border-rose-800')} rounded-2xl p-4 text-xs space-y-2">
+              <div class="font-bold text-sm">${idx + 1}. ${esc(it.q.enunciado)}</div>
+              <div>Tu respuesta: <strong class="${!ans ? 'text-slate-400' : (ok ? 'text-emerald-600' : 'text-rose-600')}">${ans ? esc(optMap[ans]) : 'En blanco'}</strong></div>
+              ${!ok ? `<div>Correcta: <strong class="text-emerald-600">${esc(optMap[it.q.correcta])}</strong></div>` : ''}
+              ${it.q.explicacion_fallo ? `<div class="text-slate-500 dark:text-slate-400">${esc(it.q.explicacion_fallo)}</div>` : ''}
+              ${it.q.articulo_id ? `<button onclick="openArticleQuickModal('${it.q.articulo_id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">📖 Ver artículo</button>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function repeatFailedQuestions() {
+  const t = ui.activeTest;
+  const failed = t.items.filter(it => t.answers[it.q.id] && t.answers[it.q.id] !== it.q.correcta).map(it => it.q);
+  startConfiguredTest(failed);
+}
+
+// ============================================================================
+// BANCO DE PREGUNTAS E IMPORTADOR MASIVO (EXCEL / CSV / PEGAR)
+// ============================================================================
+function renderQuestionBank(container) {
+  const qNorm = norm(ui.bankSearch);
+  const filtered = db.preguntas_test.filter(q => {
+    if (qNorm && !norm(q.enunciado).includes(qNorm) && !norm(q.explicacion_fallo).includes(qNorm)) return false;
+    if (ui.bankFilterLeyId) {
+      const a = db.articulos.find(x => x.id === q.articulo_id);
+      if (!a || a.ley_id !== ui.bankFilterLeyId) return false;
+    }
+    if (ui.bankFilterOpoId) {
+      const subs = db.temario_subtemas.filter(s => s.oposicion_id === ui.bankFilterOpoId).map(s => s.id);
+      const validIds = new Set(collectQuestionsForSubtemas(subs).map(x => x.id));
+      if (!validIds.has(q.id)) return false;
+    }
+    return true;
+  });
+
+  container.innerHTML = `
+    <div class="flex flex-col sm:flex-row gap-2 mb-4">
+      <input type="search" value="${esc(ui.bankSearch)}" oninput="ui.bankSearch=this.value; render()" placeholder="Buscar pregunta..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs" />
+      <select onchange="ui.bankFilterOpoId=this.value; render()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+        <option value="">Todas las oposiciones</option>
+        ${db.oposiciones.map(o => `<option value="${o.id}" ${ui.bankFilterOpoId === o.id ? 'selected' : ''}>${esc(o.nombre)}</option>`).join('')}
+      </select>
+      <select onchange="ui.bankFilterLeyId=this.value; render()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+        <option value="">Todas las leyes</option>
+        ${db.leyes.map(l => `<option value="${l.id}" ${ui.bankFilterLeyId === l.id ? 'selected' : ''}>${esc(l.nombre_corto || l.nombre)}</option>`).join('')}
+      </select>
+    </div>
+
+    <div class="space-y-2.5">
+      ${filtered.length === 0 ? `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 text-center text-sm text-slate-500">No hay preguntas que coincidan.</div>` : filtered.map(q => {
+        const art = q.articulo_id ? db.articulos.find(a => a.id === q.articulo_id) : null;
+        const ley = art ? db.leyes.find(l => l.id === art.ley_id) : null;
+        const sub = q.subtema_id ? db.temario_subtemas.find(s => s.id === q.subtema_id) : null;
+        return `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-semibold text-sm">${esc(q.enunciado)}</div>
+              <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-slate-500">
+                <span class="font-bold text-emerald-600">Correcta: ${esc(q.correcta)}</span>
+                <span>· ✓ ${q.aciertos || 0} / ✕ ${q.fallos || 0}</span>
+                ${art ? `<span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200">${esc(ley?.nombre_corto || 'Ley')} Art. ${esc(art.numero)}</span>` : ''}
+                ${sub ? `<span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${esc(sub.titulo)}</span>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openQuestionModal('${q.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">Editar</button>
+              <button onclick="confirmDeleteQuestion('${q.id}')" class="px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs">Borrar</button>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function openQuestionModal(qId = null, prefill = {}) {
+  const q = qId ? db.preguntas_test.find(x => x.id === qId) : {};
+  const initArt = q.articulo_id ? db.articulos.find(a => a.id === q.articulo_id) : null;
+  const initLeyId = prefill.leyId || initArt?.ley_id || '';
+  const initArtId = prefill.articuloId || q.articulo_id || '';
+  const initSub = q.subtema_id ? db.temario_subtemas.find(s => s.id === q.subtema_id) : null;
+  const initOpoId = prefill.opoId || initSub?.oposicion_id || '';
+  const initSubId = prefill.subtemaId || q.subtema_id || '';
+
+  openModal(qId ? 'Editar pregunta' : 'Nueva pregunta de test', `
+    <form onsubmit="saveQuestionForm(event, '${qId || ''}')" class="space-y-3">
+      <div>
+        <label class="block text-xs font-semibold mb-1">Enunciado *</label>
+        <textarea name="enunciado" required rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">${esc(q.enunciado || '')}</textarea>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <input name="opcion_a" required value="${esc(q.opcion_a || '')}" placeholder="Opción A *" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+        <input name="opcion_b" required value="${esc(q.opcion_b || '')}" placeholder="Opción B *" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+        <input name="opcion_c" required value="${esc(q.opcion_c || '')}" placeholder="Opción C *" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+        <input name="opcion_d" required value="${esc(q.opcion_d || '')}" placeholder="Opción D *" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Correcta *</label>
+          <select name="correcta" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+            ${['A','B','C','D'].map(l => `<option value="${l}" ${(q.correcta || 'A') === l ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold mb-1">Explicación (opcional)</label>
+          <input name="explicacion_fallo" value="${esc(q.explicacion_fallo || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Vincular a Ley / Artículo</label>
+          <select id="q-ley-sel" onchange="fillQArtSelect(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs mb-1.5">
+            <option value="">Sin ley</option>
+            ${db.leyes.map(l => `<option value="${l.id}" ${l.id === initLeyId ? 'selected' : ''}>${esc(l.nombre_corto || l.nombre)}</option>`).join('')}
+          </select>
+          <select id="q-art-sel" name="articulo_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Vincular a Oposición / Subtema</label>
+          <select id="q-opo-sel" onchange="fillQSubSelect(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs mb-1.5">
+            <option value="">Sin subtema directo</option>
+            ${db.oposiciones.map(o => `<option value="${o.id}" ${o.id === initOpoId ? 'selected' : ''}>${esc(o.nombre)}</option>`).join('')}
+          </select>
+          <select id="q-sub-sel" name="subtema_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"></select>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Guardar</button>
+      </div>
+    </form>
+  `, 'max-w-2xl');
+
+  fillQArtSelect(initLeyId, initArtId);
+  fillQSubSelect(initOpoId, initSubId);
+}
+
+function fillQArtSelect(leyId, selectedId = '') {
+  const sel = document.getElementById('q-art-sel');
+  if (!sel) return;
+  const arts = leyId ? db.articulos.filter(a => a.ley_id === leyId).sort((a, b) => a.numero_orden - b.numero_orden) : [];
+  sel.innerHTML = `<option value="">Sin artículo</option>` + arts.map(a => `<option value="${a.id}" ${a.id === selectedId ? 'selected' : ''}>Artículo ${esc(a.numero)}</option>`).join('');
+}
+
+function fillQSubSelect(opoId, selectedId = '') {
+  const sel = document.getElementById('q-sub-sel');
+  if (!sel) return;
+  const subs = opoId ? db.temario_subtemas.filter(s => s.oposicion_id === opoId) : [];
+  sel.innerHTML = `<option value="">Sin subtema</option>` + subs.map(s => `<option value="${s.id}" ${s.id === selectedId ? 'selected' : ''}>${esc(s.bloque)} #${esc(s.tema_num)} · ${esc(s.titulo)}</option>`).join('');
+}
+
+async function saveQuestionForm(e, qId) {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target).entries());
+  fd.articulo_id = fd.articulo_id || null;
+  fd.subtema_id = fd.subtema_id || null;
+  try {
+    if (qId) await dbUpdate('preguntas_test', qId, fd);
+    else await dbInsert('preguntas_test', fd);
+    closeModal();
+    showToast('Pregunta guardada', 'success');
+    render();
+  } catch (_) {}
+}
+
+function confirmDeleteQuestion(qId) {
+  confirmDialog('Borrar pregunta', '¿Eliminar esta pregunta del banco?', async () => {
+    await dbDelete('preguntas_test', qId);
+    render();
+  });
+}
+
+function downloadTestsExcelTemplate() {
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([
+    ['Enunciado', 'A', 'B', 'C', 'D', 'Correcta', 'Explicacion', 'Articulo_Num'],
+    ['¿Cuál es la forma política del Estado español?', 'República', 'Monarquía parlamentaria', 'Estado federal', 'Confederación', 'B', 'Art. 1.3 CE', '1']
+  ]);
+  XLSX.utils.book_append_sheet(wb, ws, 'Tests');
+  XLSX.writeFile(wb, 'plantilla_tests.xlsx');
+}
+
+function openImportQuestionsModal() {
+  openModal('Importar preguntas (Excel / CSV / Pegar)', `
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs text-slate-500">Columnas: <strong>Enunciado, A, B, C, D, Correcta, Explicacion, Articulo_Num</strong></p>
+        <button onclick="downloadTestsExcelTemplate()" class="text-xs font-semibold text-blue-600 underline">Descargar plantilla Excel de Tests</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Ley destino (empareja Articulo_Num)</label>
+          <select id="imp-q-ley" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+            <option value="">Ninguna</option>
+            ${db.leyes.map(l => `<option value="${l.id}">${esc(l.nombre_corto || l.nombre)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Subtema destino (opcional)</label>
+          <select id="imp-q-sub" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+            <option value="">Ninguno</option>
+            ${db.temario_subtemas.map(s => {
+              const o = db.oposiciones.find(x => x.id === s.oposicion_id);
+              return `<option value="${s.id}">${esc(o?.nombre || '')} · #${esc(s.tema_num)} ${esc(s.titulo)}</option>`;
+            }).join('')}
+          </select>
+        </div>
+      </div>
+
+      <input type="file" accept=".xlsx,.xls,.csv" onchange="handleQuestionsExcelFile(event)" class="block w-full text-xs" />
+      <textarea id="imp-q-ta" rows="7" oninput="updateImportQuestionsPreview()" placeholder="Pega filas separadas por tabulador (desde Excel/Sheets)..." class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono"></textarea>
+
+      <div id="imp-q-preview" class="text-xs font-semibold text-blue-600 dark:text-blue-400">0 preguntas detectadas</div>
+
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
+        <button onclick="runImportQuestions()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold">Importar lote</button>
+      </div>
+    </div>
+  `, 'max-w-2xl');
+}
+
+function handleQuestionsExcelFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+      const lines = rows.filter(r => r && r.length >= 6 && norm(r[0]) !== 'enunciado').map(r => r.slice(0, 8).map(c => String(c ?? '').replace(/\t/g, ' ')).join('\t'));
+      document.getElementById('imp-q-ta').value = lines.join('\n');
+      updateImportQuestionsPreview();
+    } catch (_) { showToast('No se pudo leer el archivo', 'error'); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseQuestionsTextarea() {
+  const raw = document.getElementById('imp-q-ta')?.value || '';
+  const leyId = document.getElementById('imp-q-ley')?.value || '';
+  const subId = document.getElementById('imp-q-sub')?.value || null;
+  const artMap = new Map(db.articulos.filter(a => a.ley_id === leyId).map(a => [String(a.numero).toLowerCase(), a.id]));
+
+  const rows = [];
+  raw.split(/\r?\n/).forEach(line => {
+    const clean = line.trim();
+    if (!clean) return;
+    const p = clean.includes('\t') ? clean.split('\t') : clean.split(';');
+    if (p.length < 6 || norm(p[0]) === 'enunciado') return;
+    const corr = String(p[5] || '').trim().toUpperCase();
+    if (!['A','B','C','D'].includes(corr)) return;
+    const artNum = String(p[7] || '').trim().toLowerCase();
+    rows.push({
+      enunciado: p[0].trim(),
+      opcion_a: p[1].trim(),
+      opcion_b: p[2].trim(),
+      opcion_c: p[3].trim(),
+      opcion_d: p[4].trim(),
+      correcta: corr,
+      explicacion_fallo: (p[6] || '').trim(),
+      articulo_id: (leyId && artNum && artMap.has(artNum)) ? artMap.get(artNum) : null,
+      subtema_id: subId || null
+    });
+  });
+  return rows;
+}
+
+function updateImportQuestionsPreview() {
+  const rows = parseQuestionsTextarea();
+  const el = document.getElementById('imp-q-preview');
+  if (el) el.textContent = `${rows.length} pregunta(s) válida(s) detectada(s)`;
+}
+
+async function runImportQuestions() {
+  const rows = parseQuestionsTextarea();
+  if (!rows.length) { showToast('No hay preguntas válidas para importar', 'warn'); return; }
+  try {
+    await dbInsert('preguntas_test', rows);
+    closeModal();
+    showToast(`${rows.length} preguntas importadas`, 'success');
+    render();
+  } catch (_) {}
+}
+
+// ============================================================================
 // BACKUP JSON
-// =========================================================================
+// ============================================================================
 function exportBackupJson() {
   const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
