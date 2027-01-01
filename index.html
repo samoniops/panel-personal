@@ -38,7 +38,7 @@
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
 
-  <!-- ==================== PANTALLA FALSA DE GOOGLE (EMERGENCIA) ==================== -->
+  <!-- ==================== PANTALLA FALSA DE GOOGLE (BUSCADOR) ==================== -->
   <div id="panic-screen" class="hidden fixed inset-0 z-[9999] bg-white text-[#202124] flex flex-col justify-between select-none">
     <div class="flex justify-end items-center gap-4 px-6 py-4 text-[13px] text-[#202124]">
       <span class="hover:underline cursor-pointer">Gmail</span>
@@ -144,8 +144,8 @@
           <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar">
             <button data-nav="oposiciones" onclick="navigate('oposiciones')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Oposiciones</button>
             <button data-nav="leyes" onclick="navigate('leyes')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Leyes</button>
-            <button data-nav="comparar" onclick="navigate('comparar')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Comparador</button>
             <button data-nav="tests" onclick="navigate('tests')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Tests</button>
+            <button data-nav="notas" onclick="navigate('notas')" class="nav-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">Notas</button>
           </nav>
         </div>
 
@@ -171,6 +171,7 @@
 
   <script src="./config.js"></script>
   <script src="./app.js"></script>
+  <script src="./leyes.js"></script>
   <script src="./tests.js"></script>
 </body>
 </html>
