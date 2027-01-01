@@ -1,6 +1,9 @@
 // ============================================================================
 // HELPERS DE SECCIONES JERÁRQUICAS (3 NIVELES) E IMÁGENES EN STORAGE
 // ============================================================================
+let showArticleDiff = false;
+let boeSyncPreview = null;
+
 function getLeySecciones(leyId) {
   return db.ley_secciones
     .filter(s => s.ley_id === leyId)
@@ -69,6 +72,107 @@ async function getSignedImageUrl(path) {
   if (error || !data?.signedUrl) return '';
   signedUrlCache.set(path, data.signedUrl);
   return data.signedUrl;
+}
+
+// ============================================================================
+// COMPARADOR DE DIFERENCIAS (ANTES VS. DESPUÉS)
+// ============================================================================
+function normalizeForDiff(str) {
+  return String(str || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function computeWordDiffHtml(oldText, newText) {
+  const tokenize = (s, byLine) => byLine
+    ? String(s || '').split(/(\n)/)
+    : String(s || '').split(/(\s+)/);
+
+  let a = tokenize(oldText, false);
+  let b = tokenize(newText, false);
+
+  // Recortar prefijo y sufijo idénticos para velocidad
+  let prefix = 0;
+  while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) prefix++;
+  let suffix = 0;
+  while (
+    suffix < (a.length - prefix) &&
+    suffix < (b.length - prefix) &&
+    a[a.length - 1 - suffix] === b[b.length - 1 - suffix]
+  ) suffix++;
+
+  let midA = a.slice(prefix, a.length - suffix);
+  let midB = b.slice(prefix, b.length - suffix);
+
+  // Si la zona modificada es enorme, bajar a diff por párrafos para no bloquear el navegador
+  if (midA.length * midB.length > 350000) {
+    a = tokenize(oldText, true);
+    b = tokenize(newText, true);
+    prefix = 0;
+    while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) prefix++;
+    suffix = 0;
+    while (
+      suffix < (a.length - prefix) &&
+      suffix < (b.length - prefix) &&
+      a[a.length - 1 - suffix] === b[b.length - 1 - suffix]
+    ) suffix++;
+    midA = a.slice(prefix, a.length - suffix);
+    midB = b.slice(prefix, b.length - suffix);
+  }
+
+  const parts = [];
+  if (prefix > 0) parts.push({ type: 'eq', text: a.slice(0, prefix).join('') });
+
+  if (midA.length * midB.length > 400000) {
+    if (midA.length) parts.push({ type: 'del', text: midA.join('') });
+    if (midB.length) parts.push({ type: 'add', text: midB.join('') });
+  } else {
+    const m = midA.length;
+    const n = midB.length;
+    const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        if (midA[i] === midB[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
+        else dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+      }
+    }
+    let i = 0, j = 0;
+    while (i < m && j < n) {
+      if (midA[i] === midB[j]) {
+        parts.push({ type: 'eq', text: midA[i] });
+        i++; j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        parts.push({ type: 'del', text: midA[i] });
+        i++;
+      } else {
+        parts.push({ type: 'add', text: midB[j] });
+        j++;
+      }
+    }
+    while (i < m) { parts.push({ type: 'del', text: midA[i++] }); }
+    while (j < n) { parts.push({ type: 'add', text: midB[j++] }); }
+  }
+
+  if (suffix > 0) parts.push({ type: 'eq', text: a.slice(a.length - suffix).join('') });
+
+  // Fusionar fragmentos adyacentes del mismo tipo
+  const merged = [];
+  for (const p of parts) {
+    if (merged.length && merged[merged.length - 1].type === p.type) {
+      merged[merged.length - 1].text += p.text;
+    } else {
+      merged.push({ ...p });
+    }
+  }
+
+  return merged.map(p => {
+    const safe = esc(p.text);
+    if (p.type === 'del') return `<del class="bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-200 line-through px-0.5 rounded">${safe}</del>`;
+    if (p.type === 'add') return `<ins class="bg-emerald-100 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 no-underline px-0.5 rounded font-medium">${safe}</ins>`;
+    return safe;
+  }).join('');
 }
 
 // ============================================================================
@@ -167,6 +271,7 @@ function renderGroupedEstudiarArticles(leyId, arts, subtemaId, unlinkMode) {
 }
 
 function openArticleFromEstudiar(articuloId, subtemaId) {
+  showArticleDiff = false;
   const navContext = getSubtemaArticles(subtemaId).map(a => a.id);
   navigate('articulo', { articuloId, navContext, returnView: 'estudiar' });
 }
@@ -238,11 +343,13 @@ async function saveAddLeyArticulos(e, subtemaId) {
   if (leyId === '__new__') {
     const nombre = document.getElementById('new-ley-nombre').value.trim();
     if (!nombre) { showToast('Escribe el nombre de la nueva ley', 'warn'); return; }
+    const urlVal = document.getElementById('new-ley-url').value.trim();
+    const codeMatch = urlVal.toUpperCase().match(/BOE-[A-Z]-\d{4}-\d+/);
     const [created] = await dbInsert('leyes', {
       nombre,
       nombre_corto: document.getElementById('new-ley-corto').value.trim() || nombre,
-      codigo_boe: null,
-      url_boe: document.getElementById('new-ley-url').value.trim(),
+      codigo_boe: codeMatch ? codeMatch[0] : null,
+      url_boe: urlVal,
       color: '#fbbf24'
     });
     leyId = created.id;
@@ -265,16 +372,16 @@ async function saveAddLeyArticulos(e, subtemaId) {
   }
 
   if (nums.length) {
-    const existingMap = new Map(db.articulos.filter(a => a.ley_id === leyId).map(a => [a.numero, a]));
-    const toCreate = nums.filter(n => !existingMap.has(n)).map(n => ({
+    const existingMap = new Map(db.articulos.filter(a => a.ley_id === leyId).map(a => [a.numero.toLowerCase(), a]));
+    const toCreate = nums.filter(n => !existingMap.has(n.toLowerCase())).map(n => ({
       ley_id: leyId, numero: n, numero_orden: parseArticleOrder(n), estado: 'sin_tocar'
     }));
     if (toCreate.length) {
       const createdArts = await dbInsert('articulos', toCreate);
-      createdArts.forEach(a => existingMap.set(a.numero, a));
+      createdArts.forEach(a => existingMap.set(a.numero.toLowerCase(), a));
     }
     nums.forEach(n => {
-      const a = existingMap.get(n);
+      const a = existingMap.get(n.toLowerCase());
       if (a) targetArtIds.add(a.id);
     });
   }
@@ -306,7 +413,7 @@ function confirmUnlinkLeyFromSubtema(subtemaId, leyId) {
 }
 
 // ============================================================================
-// FICHA DE ARTÍCULO (2 COLUMNAS, SIN UBICACIÓN NI VUELTAS, CON DESCARGA Y BORRADO)
+// FICHA DE ARTÍCULO (2 COLUMNAS + DIFF BOE + DESCARGA + BORRADO)
 // ============================================================================
 function renderArticuloView(container) {
   const a = db.articulos.find(x => x.id === ui.currentArticuloId);
@@ -331,6 +438,7 @@ function renderArticuloView(container) {
   const hasImage = Boolean(a.imagen_path || a.imagen_url);
   const cachedStorageSrc = a.imagen_path ? (signedUrlCache.get(a.imagen_path) || '') : '';
   const immediateSrc = a.imagen_path ? cachedStorageSrc : (a.imagen_url || '');
+  const hasBoeDiff = Boolean(a.texto_anterior && normalizeForDiff(a.texto_anterior) !== normalizeForDiff(a.texto_oficial));
 
   const backAction = ui.articleReturnView === 'ley_detalle'
     ? `navigate('ley_detalle', { leyId: '${a.ley_id}' })`
@@ -338,7 +446,7 @@ function renderArticuloView(container) {
 
   container.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-      <button onclick="editingOfficialText=false; ${backAction}" class="text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">← Volver</button>
+      <button onclick="editingOfficialText=false; showArticleDiff=false; ${backAction}" class="text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">← Volver</button>
       <div class="flex items-center gap-2">
         <button onclick="navigateArticleStep(-1)" ${!hasPrev ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-800">← Anterior</button>
         <button onclick="navigateArticleStep(1)" ${!hasNext ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold disabled:opacity-35 hover:bg-slate-100 dark:hover:bg-slate-800">Siguiente →</button>
@@ -362,6 +470,35 @@ function renderArticuloView(container) {
         <span class="text-xs text-slate-400">${a.ultimo_repaso ? 'Último repaso: ' + new Date(a.ultimo_repaso).toLocaleDateString('es-ES') : 'Sin repasar'}</span>
       </div>
     </div>
+
+    ${hasBoeDiff ? `
+      <div class="mb-5 rounded-3xl bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-900 overflow-hidden">
+        <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="text-xs sm:text-sm font-semibold text-rose-900 dark:text-rose-100">
+            ⚠️ Este artículo se actualizó desde el BOE respecto a la versión que tenías guardada.
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="showArticleDiff=!showArticleDiff; render()" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-800 text-xs font-semibold text-rose-700 dark:text-rose-200">
+              ${showArticleDiff ? 'Ocultar diferencias' : 'Ver diferencias (antes vs. después)'}
+            </button>
+            <button onclick="clearArticuloTextoAnterior('${a.id}')" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">
+              Descartar aviso
+            </button>
+          </div>
+        </div>
+        ${showArticleDiff ? `
+          <div class="px-5 py-4 border-t border-rose-200 dark:border-rose-900 bg-white/90 dark:bg-slate-900/90">
+            <div class="flex flex-wrap items-center gap-3 text-[11px] mb-3 text-slate-500">
+              <span><del class="bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-200 px-1 rounded">Eliminado</del></span>
+              <span><ins class="bg-emerald-100 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 no-underline px-1 rounded font-medium">Nuevo en BOE</ins></span>
+            </div>
+            <div class="text-sm leading-relaxed whitespace-pre-line text-slate-800 dark:text-slate-200">
+              ${computeWordDiffHtml(a.texto_anterior, a.texto_oficial)}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    ` : ''}
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
       <!-- IZQUIERDA -->
@@ -414,7 +551,7 @@ function renderArticuloView(container) {
           <div class="p-4 space-y-2">
             ${links.length === 0 ? `<p class="text-xs text-slate-400 italic">Sin vinculaciones todavía.</p>` : links.map(lk => `
               <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/60">
-                <button onclick="editingOfficialText=false; navigate('articulo', { articuloId: '${lk.otherArt.id}' })" class="text-left text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                <button onclick="editingOfficialText=false; showArticleDiff=false; navigate('articulo', { articuloId: '${lk.otherArt.id}' })" class="text-left text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
                   ${esc(lk.otherLey?.nombre_corto || lk.otherLey?.nombre || 'Ley')} — Artículo ${esc(lk.otherArt.numero)}
                 </button>
                 <button onclick="removeArticuloLink('${lk.linkId}')" class="text-slate-400 hover:text-rose-600 px-1.5 text-sm">×</button>
@@ -502,11 +639,21 @@ function renderArticuloView(container) {
   }
 }
 
+async function clearArticuloTextoAnterior(artId) {
+  try {
+    await dbUpdate('articulos', artId, { texto_anterior: '' });
+    showArticleDiff = false;
+    showToast('Aviso de reforma descartado', 'success');
+    render();
+  } catch (_) {}
+}
+
 function navigateArticleStep(delta) {
   const idx = ui.articleNavContext.indexOf(ui.currentArticuloId);
   const nextIdx = idx + delta;
   if (nextIdx >= 0 && nextIdx < ui.articleNavContext.length) {
     editingOfficialText = false;
+    showArticleDiff = false;
     navigate('articulo', { articuloId: ui.articleNavContext[nextIdx] });
   }
 }
@@ -697,6 +844,7 @@ function confirmDeleteSingleArticle(artId, returnAfter = false) {
         }
         await dbDelete('articulos', artId);
         editingOfficialText = false;
+        showArticleDiff = false;
         showToast(`Artículo ${a.numero} eliminado`, 'info');
         if (returnAfter) {
           if (ui.articleReturnView === 'estudiar' && ui.currentSubtemaId) {
@@ -793,7 +941,7 @@ function openArticleQuickModal(articuloId) {
 }
 
 // ============================================================================
-// BIBLIOTECA CENTRAL DE LEYES (COLORES + 3 NIVELES COLAPSABLES + BORRAR ART.)
+// BIBLIOTECA CENTRAL DE LEYES (COLORES + 3 NIVELES COLAPSABLES + SYNC BOE)
 // ============================================================================
 const LEY_COLOR_PRESETS = ['#fbbf24', '#3b82f6', '#10b981', '#ef4444', '#8b5cf6', '#f97316', '#ec4899', '#14b8a6', '#64748b'];
 
@@ -814,6 +962,7 @@ function renderLeyesView(container) {
         const dom = arts.filter(a => a.estado === 'dominado').length;
         const res = arts.filter(a => a.estado === 'resumido').length;
         const lei = arts.filter(a => a.estado === 'leido').length;
+        const rev = arts.filter(a => a.estado === 'revisar').length;
         return `
           <div onclick="navigate('ley_detalle', { leyId: '${l.id}' })" class="cursor-pointer bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 hover:shadow-md transition">
             <div class="flex items-start justify-between gap-3">
@@ -829,8 +978,11 @@ function renderLeyesView(container) {
                 <div class="bg-emerald-500 h-full" style="width:${(dom/total)*100}%"></div>
                 <div class="bg-blue-500 h-full" style="width:${(res/total)*100}%"></div>
                 <div class="bg-amber-400 h-full" style="width:${(lei/total)*100}%"></div>
+                <div class="bg-rose-500 h-full" style="width:${(rev/total)*100}%"></div>
               </div>
-              <div class="text-[11px] text-slate-500 mt-1.5">${dom} dominados · ${res} resumidos · ${lei} leídos</div>
+              <div class="text-[11px] text-slate-500 mt-1.5">
+                ${dom} dominados · ${res} resumidos · ${lei} leídos${rev ? ` · <span class="text-rose-600 font-semibold">${rev} revisar</span>` : ''}
+              </div>
             </div>
           </div>
         `;
@@ -869,7 +1021,7 @@ function openLeyModal(leyId = null) {
       </div>
       <div>
         <label class="block text-xs font-semibold mb-1">URL del BOE</label>
-        <input name="url_boe" type="url" value="${esc(l.url_boe || '')}" placeholder="https://www.boe.es/..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        <input name="url_boe" type="url" value="${esc(l.url_boe || '')}" placeholder="https://www.boe.es/buscar/act.php?id=BOE-A-..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
       </div>
       <div class="flex justify-between pt-2">
         ${leyId ? `<button type="button" onclick="confirmDeleteLey('${leyId}')" class="text-xs font-semibold text-rose-600 hover:underline">Eliminar ley</button>` : '<span></span>'}
@@ -885,7 +1037,12 @@ function openLeyModal(leyId = null) {
 async function saveLeyForm(e, leyId) {
   e.preventDefault();
   const payload = Object.fromEntries(new FormData(e.target).entries());
-  payload.codigo_boe = payload.codigo_boe.trim() ? payload.codigo_boe.trim() : null;
+  const rawCode = payload.codigo_boe.trim() || payload.url_boe.trim();
+  const codeMatch = rawCode.toUpperCase().match(/BOE-[A-Z]-\d{4}-\d+/);
+  payload.codigo_boe = codeMatch ? codeMatch[0] : (payload.codigo_boe.trim() || null);
+  if (!payload.url_boe.trim() && payload.codigo_boe) {
+    payload.url_boe = `https://www.boe.es/buscar/act.php?id=${payload.codigo_boe}`;
+  }
   if (!payload.nombre_corto.trim()) payload.nombre_corto = payload.nombre;
   payload.color = payload.color || '#fbbf24';
   try {
@@ -941,15 +1098,21 @@ function renderLeyDetailView(container) {
 
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <span class="px-3 py-1 rounded-xl font-bold text-xs" style="${getLeyBadgeStyle(l)}">${esc(l.nombre_corto || l.nombre)}</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-3 py-1 rounded-xl font-bold text-xs" style="${getLeyBadgeStyle(l)}">${esc(l.nombre_corto || l.nombre)}</span>
+          ${l.ultima_actualizacion_boe ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-medium">BOE: ${new Date(l.ultima_actualizacion_boe).toLocaleDateString('es-ES')}</span>` : ''}
+        </div>
         <h1 class="text-xl font-bold mt-2">${esc(l.nombre)}</h1>
         ${l.url_boe ? `<a href="${esc(l.url_boe)}" target="_blank" rel="noopener" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">Abrir en el BOE ↗</a>` : ''}
       </div>
       <div class="flex flex-wrap gap-2">
+        <button onclick="openBoeSyncModal('${l.id}')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs">
+          ⚡ ${arts.length ? 'Actualizar del BOE' : 'Importar del BOE'}
+        </button>
         <button onclick="openSeccionModal('${l.id}', 1)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">+ Sección Nivel 1</button>
         <button onclick="openSingleArticleModal('${l.id}')" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">+ Añadir artículo</button>
-        <button onclick="openCreateRangeInLeyModal('${l.id}')" class="px-3 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold">Crear rango rápido</button>
-        <button onclick="openBulkBoePasteModal('${l.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Volcado rápido</button>
+        <button onclick="openCreateRangeInLeyModal('${l.id}')" class="px-3 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold">Crear rango rápido</button>
+        <button onclick="openBulkBoePasteModal('${l.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Volcado texto</button>
         ${tree.length && arts.length ? `<button onclick="openMoveArticlesToSeccionModal('${l.id}')" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Asignar a sección</button>` : ''}
         ${arts.length ? `
           <button onclick="ui.deleteArtMode=!ui.deleteArtMode; render()" class="px-3 py-2 rounded-xl text-xs font-semibold border transition ${
@@ -1055,12 +1218,621 @@ function renderLeyDetailView(container) {
     ${(!tree.length || ungrouped.length > 0) ? `
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5">
         <div class="text-xs font-semibold text-slate-500 mb-3">${tree.length ? `Sin sección (${ungrouped.length})` : `Artículos (${arts.length})`}:</div>
-        ${ungrouped.length === 0 ? `<p class="text-sm text-slate-400">Sin artículos aún.</p>` : renderArticleButtonsGrid(ungrouped, 'openArticleFromLey', l.id, { deleteMode: delMode })}
+        ${ungrouped.length === 0 ? `<p class="text-sm text-slate-400">Sin artículos aún. Pulsa <strong>⚡ Importar del BOE</strong> para cargarla entera en un clic.</p>` : renderArticleButtonsGrid(ungrouped, 'openArticleFromLey', l.id, { deleteMode: delMode })}
       </div>
     ` : ''}
   `;
 }
 
+// ============================================================================
+// IMPORTACIÓN Y ACTUALIZACIÓN AUTOMÁTICA DESDE LA API DEL BOE (EDGE FUNCTION)
+// ============================================================================
+function parseSpanishOrdinal(raw) {
+  const s = norm(raw).replace(/[.\-ªº]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s) return { num: 1, short: '1' };
+  if (s.includes('unic')) return { num: 0, short: 'Ún.' };
+  const dig = s.match(/^(\d+)/);
+  if (dig) return { num: parseInt(dig[1], 10), short: dig[1] };
+
+  const map = {
+    primer: 1, primera: 1, primero: 1,
+    segund: 2, segunda: 2, segundo: 2,
+    tercer: 3, tercera: 3, tercero: 3,
+    cuart: 4, cuarta: 4, cuarto: 4,
+    quint: 5, quinta: 5, quinto: 5,
+    sext: 6, sexta: 6, sexto: 6,
+    septim: 7, septima: 7, septimo: 7,
+    octav: 8, octava: 8, octavo: 8,
+    noven: 9, novena: 9, noveno: 9,
+    decim: 10, decima: 10, decimo: 10,
+    undecima: 11, undecimo: 11,
+    duodecima: 12, duodecimo: 12,
+    vigesima: 20, vigesimo: 20,
+    trigesima: 30, trigesimo: 30,
+    cuadragesima: 40, cuadragesimo: 40,
+    quincuagesima: 50, quincuagesimo: 50
+  };
+
+  let total = 0;
+  const tokens = s.split(' ');
+  for (const tk of tokens) {
+    if (map[tk] !== undefined) {
+      total += map[tk];
+    } else if (tk.startsWith('decimo') && tk.length > 6) {
+      const rest = tk.slice(6);
+      total += 10 + (map[rest] || 0);
+    } else if (tk.startsWith('vigesimo') && tk.length > 8) {
+      const rest = tk.slice(8);
+      total += 20 + (map[rest] || 0);
+    } else if (tk.startsWith('trigesimo') && tk.length > 9) {
+      const rest = tk.slice(9);
+      total += 30 + (map[rest] || 0);
+    }
+  }
+  if (total > 0) return { num: total, short: String(total) };
+  return { num: 99, short: raw.trim().slice(0, 5) };
+}
+
+function isBoeFootnoteElement(el) {
+  if (!el || el.nodeType !== 1) return false;
+  const cls = (el.getAttribute('class') || '').toLowerCase();
+  return cls.includes('nota_pie') || cls.includes('bloque_nota') || cls.includes('linksubir') || cls.includes('cita_con_pleca');
+}
+
+function extractCleanBoeParagraphs(rootEl) {
+  const out = [];
+  const walk = (node) => {
+    for (const child of node.children || []) {
+      if (isBoeFootnoteElement(child)) continue;
+      const tag = child.tagName.toLowerCase();
+      if (tag === 'p') {
+        const text = (child.textContent || '').replace(/\s+/g, ' ').trim();
+        if (text) out.push({ cls: (child.getAttribute('class') || '').toLowerCase(), text });
+      } else if (tag === 'table') {
+        const rows = [...child.querySelectorAll('tr')].map(tr =>
+          [...tr.querySelectorAll('th, td')].map(td => (td.textContent || '').replace(/\s+/g, ' ').trim()).join(' | ')
+        ).filter(Boolean);
+        if (rows.length) out.push({ cls: 'tabla', text: rows.join('\n') });
+      } else if (tag === 'ul' || tag === 'ol') {
+        [...child.querySelectorAll('li')].forEach(li => {
+          const text = (li.textContent || '').replace(/\s+/g, ' ').trim();
+          if (text) out.push({ cls: 'lista', text: '• ' + text });
+        });
+      } else {
+        walk(child);
+      }
+    }
+  };
+  walk(rootEl);
+  return out;
+}
+
+function detectHeadingRank(cls, text) {
+  const c = (cls || '').toLowerCase();
+  const t = norm(text);
+  if (c.startsWith('libro') || /^libro\b/.test(t) || /^parte\s+(i|v|x|\d+|primera|segunda|tercera|cuarta)\b/.test(t)) return 0;
+  if (c.startsWith('titulo') || /^titulo\b/.test(t)) return 1;
+  if (c.startsWith('capitulo') || /^capitulo\b/.test(t)) return 2;
+  if (c.startsWith('subseccion') || /^subseccion\b/.test(t)) return 4;
+  if (c.startsWith('seccion') || /^seccion\b/.test(t)) return 3;
+  return -1;
+}
+
+function parseBoeConsolidatedXml(textoXml, metaXml, { includeDisposiciones = false } = {}) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(textoXml, 'application/xml');
+  if (doc.querySelector('parsererror')) {
+    throw new Error('El XML devuelto por el BOE no tiene un formato válido.');
+  }
+
+  let boeTitle = '';
+  if (metaXml) {
+    try {
+      const mDoc = parser.parseFromString(metaXml, 'application/xml');
+      boeTitle = (mDoc.querySelector('metadatos > titulo')?.textContent || '').trim();
+    } catch (_) {}
+  }
+
+  const bloques = [...doc.querySelectorAll('bloque')];
+  if (!bloques.length) {
+    throw new Error('No se encontraron bloques de texto en la respuesta del BOE.');
+  }
+
+  const currentHierarchy = [null, null, null, null, null]; // [Libro, Título, Capítulo, Sección, Subsección]
+  const rawArticles = [];
+  const usedDispCodes = new Set();
+
+  for (const bloque of bloques) {
+    const tipo = (bloque.getAttribute('tipo') || '').toLowerCase();
+    const bId = (bloque.getAttribute('id') || '').toLowerCase();
+    if (['firma', 'instrumento', 'nota_inicial'].includes(tipo)) continue;
+    if (bId === 'pr' || bId === 'fi' || bId === 'ci_pr') continue;
+
+    // Elegir la versión vigente (última con vigencia_cerrada !== 'S', o la última disponible)
+    const versions = [...bloque.children].filter(ch => ch.tagName.toLowerCase() === 'version');
+    let activeRoot = bloque;
+    if (versions.length) {
+      const openV = versions.filter(v => (v.getAttribute('vigencia_cerrada') || '').toUpperCase() !== 'S');
+      activeRoot = openV.length ? openV[openV.length - 1] : versions[versions.length - 1];
+    }
+
+    const paras = extractCleanBoeParagraphs(activeRoot);
+    if (!paras.length) continue;
+
+    // 1. Detectar si es un Artículo o Disposición
+    const firstArtIdx = paras.findIndex(p =>
+      p.cls.includes('articulo') ||
+      /^Art[ií]culo\s+/i.test(p.text) ||
+      /^Disposici[oó]n\s+(adicional|transitoria|derogatoria|final)\b/i.test(p.text)
+    );
+
+    if (tipo === 'precepto' || firstArtIdx >= 0) {
+      const headPara = firstArtIdx >= 0 ? paras[firstArtIdx] : paras[0];
+      const bodyStart = firstArtIdx >= 0 ? firstArtIdx + 1 : 1;
+
+      // Artículo normal
+      const artMatch = headPara.text.match(
+        /^Art[ií]culo\s+(\d+(?:\s*(?:bis|ter|quater|quinquies|sexies|septies|octies|nonies|decies|[a-z](?=\s*\.|\s*$)))?|[uú]nico)\.?\s*(.*)$/i
+      );
+      if (artMatch) {
+        const numRaw = artMatch[1].replace(/\s+/g, ' ').trim();
+        const numero = /^u[nñ]ico|único$/i.test(numRaw) ? 'Único' : numRaw.replace(/\b(bis|ter|quater|quinquies|sexies|septies|octies|nonies|decies)\b/i, m => m.toLowerCase());
+        let tituloArticulo = (artMatch[2] || '').replace(/\.\s*$/, '').trim();
+        let bodyParas = paras.slice(bodyStart);
+
+        if (!tituloArticulo && bodyParas.length && bodyParas[0].cls.includes('articulo_tit')) {
+          tituloArticulo = bodyParas[0].text.replace(/\.\s*$/, '').trim();
+          bodyParas = bodyParas.slice(1);
+        }
+
+        rawArticles.push({
+          numero,
+          numero_orden: numero === 'Único' ? 1 : parseArticleOrder(numero),
+          titulo_articulo: tituloArticulo,
+          texto_oficial: bodyParas.map(p => p.text).join('\n\n'),
+          hierarchy: [...currentHierarchy],
+          isDisp: false,
+          dispGroup: ''
+        });
+        continue;
+      }
+
+      // Disposición (opcional)
+      const dispMatch = headPara.text.match(
+        /^Disposici[oó]n\s+(adicional|transitoria|derogatoria|final)(?:\s+([^.]+))?\.?\s*(.*)$/i
+      );
+      if (dispMatch) {
+        if (!includeDisposiciones) continue;
+        const kind = dispMatch[1].toLowerCase();
+        const ordinalRaw = (dispMatch[2] || 'única').trim();
+        const ord = parseSpanishOrdinal(ordinalRaw);
+        const prefixMap = {
+          adicional:   { code: 'DA', base: 10000, group: 'Disposiciones adicionales' },
+          transitoria: { code: 'DT', base: 20000, group: 'Disposiciones transitorias' },
+          derogatoria: { code: 'DD', base: 30000, group: 'Disposiciones derogatorias' },
+          final:       { code: 'DF', base: 40000, group: 'Disposiciones finales' }
+        };
+        const pm = prefixMap[kind];
+        let numero = ord.short === 'Ún.' ? `${pm.code} Ún.` : `${pm.code} ${ord.short}`;
+        let suffixCounter = 2;
+        while (usedDispCodes.has(numero.toLowerCase())) {
+          numero = `${pm.code} ${ord.short}-${suffixCounter++}`;
+        }
+        usedDispCodes.add(numero.toLowerCase());
+
+        const restTitle = (dispMatch[3] || '').replace(/\.\s*$/, '').trim();
+        const fullDispTitle = restTitle
+          ? `${headPara.text.split('.')[0].trim()} · ${restTitle}`
+          : headPara.text.replace(/\.\s*$/, '').trim();
+
+        rawArticles.push({
+          numero,
+          numero_orden: pm.base + ord.num,
+          titulo_articulo: fullDispTitle,
+          texto_oficial: paras.slice(bodyStart).map(p => p.text).join('\n\n'),
+          hierarchy: [null, null, null, null, null],
+          isDisp: true,
+          dispGroup: pm.group
+        });
+        continue;
+      }
+      continue;
+    }
+
+    // 2. Detectar encabezados estructurales (Libro, Título, Capítulo, Sección, Subsección)
+    if (tipo === 'encabezado' || tipo === 'estructura' || paras.some(p => detectHeadingRank(p.cls, p.text) >= 0)) {
+      let currentBlockRank = -1;
+      for (const p of paras) {
+        const r = detectHeadingRank(p.cls, p.text);
+        if (r >= 0) {
+          if (r === currentBlockRank && currentHierarchy[r]) {
+            currentHierarchy[r] = `${currentHierarchy[r]} · ${p.text}`;
+          } else {
+            currentHierarchy[r] = p.text;
+            for (let k = r + 1; k < 5; k++) currentHierarchy[k] = null;
+            currentBlockRank = r;
+          }
+        } else if (currentBlockRank >= 0 && currentHierarchy[currentBlockRank]) {
+          // Subtítulo asociado al encabezado anterior (ej. centro_cursiva o *_tit)
+          const tNorm = norm(p.text);
+          if (!tNorm.startsWith('preambulo') && !tNorm.startsWith('exposicion de motivos') && !tNorm.startsWith('indice')) {
+            currentHierarchy[currentBlockRank] = `${currentHierarchy[currentBlockRank]} · ${p.text}`;
+          }
+        }
+      }
+    }
+  }
+
+  if (!rawArticles.length) {
+    throw new Error('No se detectaron artículos en esta norma del BOE.');
+  }
+
+  // Calcular qué niveles jerárquicos usa realmente esta ley para encajarlos en 3 niveles
+  const rankPresence = [false, false, false, false, false];
+  rawArticles.forEach(a => {
+    if (!a.isDisp) {
+      for (let r = 0; r < 5; r++) if (a.hierarchy[r]) rankPresence[r] = true;
+    }
+  });
+  const usedRanks = [0, 1, 2, 3, 4].filter(r => rankPresence[r]);
+
+  const mappedArticles = rawArticles.map(a => {
+    let l1 = '', l2 = '', l3 = '';
+    if (a.isDisp) {
+      l1 = 'Disposiciones';
+      l2 = a.dispGroup;
+    } else if (usedRanks.length <= 3) {
+      const vals = usedRanks.map(r => a.hierarchy[r] || '');
+      l1 = vals[0] || '';
+      l2 = vals[1] || '';
+      l3 = vals[2] || '';
+    } else {
+      // 4 o 5 niveles: fusionar (Libro + Título) en L1, Capítulo en L2, (Sección + Subsección) en L3
+      l1 = [a.hierarchy[0], a.hierarchy[1]].filter(Boolean).join(' · ');
+      l2 = a.hierarchy[2] || '';
+      l3 = [a.hierarchy[3], a.hierarchy[4]].filter(Boolean).join(' · ');
+    }
+
+    // Garantizar jerarquía sin huecos (no permitir L2 sin L1 ni L3 sin L2)
+    const cleanChain = [l1, l2, l3].filter(Boolean);
+    return {
+      numero: a.numero,
+      numero_orden: a.numero_orden,
+      titulo_articulo: a.titulo_articulo,
+      texto_oficial: a.texto_oficial,
+      secPath: [cleanChain[0] || '', cleanChain[1] || '', cleanChain[2] || '']
+    };
+  });
+
+  // Extraer lista ordenada de secciones únicas
+  const secOrder = [];
+  const secSeen = new Set();
+  const registerSec = (nivel, parentKey, nombre) => {
+    if (!nombre) return '';
+    const key = `${nivel}||${parentKey}||${norm(nombre)}`;
+    if (!secSeen.has(key)) {
+      secSeen.add(key);
+      secOrder.push({ key, nivel, parentKey, nombre, orden: secOrder.length + 1 });
+    }
+    return key;
+  };
+
+  mappedArticles.forEach(a => {
+    const [n1, n2, n3] = a.secPath;
+    const k1 = registerSec(1, '', n1);
+    const k2 = n2 ? registerSec(2, k1, n2) : '';
+    const k3 = n3 ? registerSec(3, k2, n3) : '';
+    a.secKey = k3 || k2 || k1 || '';
+  });
+
+  return { boeTitle, sections: secOrder, articles: mappedArticles };
+}
+
+function openBoeSyncModal(leyId) {
+  const l = db.leyes.find(x => x.id === leyId);
+  if (!l) return;
+  boeSyncPreview = null;
+
+  let initialCode = l.codigo_boe || '';
+  if (!initialCode && l.url_boe) {
+    const m = l.url_boe.toUpperCase().match(/BOE-[A-Z]-\d{4}-\d+/);
+    if (m) initialCode = m[0];
+  }
+
+  openModal(`Sincronizar con el BOE — ${esc(l.nombre_corto || l.nombre)}`, `
+    <div id="boe-sync-body" class="space-y-4">
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Código BOE o enlace directo de boe.es *</label>
+          <input id="boe-sync-code" value="${esc(initialCode)}" placeholder="Ej. BOE-A-1978-31229 o https://www.boe.es/buscar/act.php?id=BOE-A-2015-10565" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          <p class="text-[11px] text-slate-400 mt-1">Ejemplos: Constitución <code>BOE-A-1978-31229</code> · Ley 39/2015 <code>BOE-A-2015-10565</code> · Ley 40/2015 <code>BOE-A-2015-10566</code> · TREBEP <code>BOE-A-2015-11719</code></p>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+          <input id="boe-sync-disp" type="checkbox" class="rounded" />
+          <span>Incluir Disposiciones (adicionales, transitorias, derogatorias y finales)</span>
+        </label>
+      </div>
+
+      <div id="boe-sync-status" class="hidden text-xs p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"></div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
+        <button id="boe-fetch-btn" type="button" onclick="fetchBoePreview('${leyId}')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">Consultar BOE</button>
+      </div>
+    </div>
+  `, 'max-w-2xl');
+}
+
+async function fetchBoePreview(leyId) {
+  const rawInput = (document.getElementById('boe-sync-code')?.value || '').trim().toUpperCase();
+  const match = rawInput.match(/BOE-[A-Z]-\d{4}-\d+/);
+  const statusEl = document.getElementById('boe-sync-status');
+  const btn = document.getElementById('boe-fetch-btn');
+  const includeDisposiciones = Boolean(document.getElementById('boe-sync-disp')?.checked);
+
+  if (!match) {
+    statusEl.className = 'text-xs p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-200';
+    statusEl.textContent = 'Introduce un código BOE válido (ej. BOE-A-1978-31229) o pega la URL de la ley en boe.es.';
+    return;
+  }
+
+  const codigo = match[0];
+  btn.disabled = true;
+  btn.textContent = 'Consultando BOE...';
+  statusEl.className = 'text-xs p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-200';
+  statusEl.textContent = `Descargando texto consolidado oficial de ${codigo}...`;
+
+  try {
+    const { data, error } = await sb.functions.invoke('boe-proxy', {
+      body: { codigo_boe: codigo }
+    });
+    if (error) throw new Error(error.message || 'Error al invocar la función boe-proxy');
+    if (data?.error) throw new Error(data.error);
+    if (!data?.textoXml) throw new Error('El BOE no devolvió texto XML para ese código.');
+
+    const parsed = parseBoeConsolidatedXml(data.textoXml, data.metaXml, { includeDisposiciones });
+    const existingArts = db.articulos.filter(a => a.ley_id === leyId);
+    const existingMap = new Map(existingArts.map(a => [a.numero.trim().toLowerCase().replace(/\s+/g, ' '), a]));
+
+    const nuevos = [];
+    const modificados = [];
+    const sinCambios = [];
+
+    for (const art of parsed.articles) {
+      const key = art.numero.trim().toLowerCase().replace(/\s+/g, ' ');
+      const ex = existingMap.get(key);
+      if (!ex) {
+        nuevos.push(art);
+      } else {
+        const oldNorm = normalizeForDiff(ex.texto_oficial);
+        const newNorm = normalizeForDiff(art.texto_oficial);
+        if (oldNorm !== newNorm) {
+          modificados.push({ existing: ex, incoming: art });
+        } else {
+          sinCambios.push({ existing: ex, incoming: art });
+        }
+      }
+    }
+
+    const ley = db.leyes.find(x => x.id === leyId);
+    boeSyncPreview = { leyId, codigo, parsed, nuevos, modificados, sinCambios };
+
+    const body = document.getElementById('boe-sync-body');
+    const defaultMarkReview = Boolean(ley?.ultima_actualizacion_boe || modificados.some(m => m.existing.estado !== 'sin_tocar'));
+
+    body.innerHTML = `
+      <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
+        <div class="font-bold text-sm text-slate-900 dark:text-slate-100">${esc(parsed.boeTitle || codigo)}</div>
+        <div class="text-slate-500">Código: <strong>${esc(codigo)}</strong> · ${parsed.sections.length} secciones · ${parsed.articles.length} artículos vigentes detectados</div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5 text-center text-xs">
+        <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200">
+          <div class="text-2xl font-bold">${nuevos.length}</div>
+          <div>Nuevos</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200">
+          <div class="text-2xl font-bold">${modificados.length}</div>
+          <div>Modificados</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          <div class="text-2xl font-bold">${sinCambios.length}</div>
+          <div>Sin cambios</div>
+        </div>
+      </div>
+
+      ${modificados.length > 0 ? `
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Artículos con cambios de texto (${modificados.length}):</div>
+          <div class="max-h-56 overflow-y-auto space-y-2 pr-1">
+            ${modificados.map((m, idx) => `
+              <div class="rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50/50 dark:bg-amber-950/20 p-2.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold">Artículo ${esc(m.incoming.numero)}${m.incoming.titulo_articulo ? ' · ' + esc(m.incoming.titulo_articulo) : ''}</span>
+                  <button type="button" onclick="togglePreviewDiff(${idx})" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline shrink-0">Ver cambios</button>
+                </div>
+                <div id="boe-prev-diff-${idx}" class="hidden mt-2 pt-2 border-t border-amber-200/70 dark:border-amber-900 text-xs whitespace-pre-line leading-relaxed"></div>
+              </div>
+            `).join('')}
+          </div>
+          <label class="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer pt-1">
+            <input id="boe-opt-review" type="checkbox" ${defaultMarkReview ? 'checked' : ''} class="mt-0.5 rounded" />
+            <span>Marcar artículos modificados que ya estabas estudiando como <strong>Revisar</strong> y guardar el texto anterior para ver diferencias. <span class="text-slate-400">(Desmárcalo si es la primera vez sobre texto pegado a mano).</span></span>
+          </label>
+        </div>
+      ` : ''}
+
+      <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+        <input id="boe-opt-sections" type="checkbox" checked class="rounded" />
+        <span>Crear / actualizar estructura de secciones (Nivel 1, 2 y 3) y ubicar cada artículo</span>
+      </label>
+
+      <p class="text-[11px] text-slate-400">Tus explicaciones, estados actuales, imágenes y preguntas de test <strong>no se borran ni se sobreescriben</strong>.</p>
+
+      <div id="boe-apply-progress" class="hidden text-xs p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-200 font-medium"></div>
+
+      <div class="flex justify-between items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <button type="button" onclick="openBoeSyncModal('${leyId}')" class="text-xs text-slate-500 hover:underline">← Cambiar código</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Cancelar</button>
+          <button id="boe-apply-btn" type="button" onclick="applyBoeSync()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Aplicar cambios</button>
+        </div>
+      </div>
+    `;
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = 'Consultar BOE';
+    statusEl.className = 'text-xs p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-200';
+    statusEl.textContent = 'Error: ' + (err?.message || err);
+  }
+}
+
+function togglePreviewDiff(idx) {
+  const el = document.getElementById(`boe-prev-diff-${idx}`);
+  if (!el || !boeSyncPreview) return;
+  if (!el.classList.contains('hidden')) {
+    el.classList.add('hidden');
+    return;
+  }
+  const m = boeSyncPreview.modificados[idx];
+  if (m && !el.dataset.rendered) {
+    el.innerHTML = computeWordDiffHtml(m.existing.texto_oficial, m.incoming.texto_oficial);
+    el.dataset.rendered = '1';
+  }
+  el.classList.remove('hidden');
+}
+
+async function applyBoeSync() {
+  if (!boeSyncPreview) return;
+  const { leyId, codigo, parsed, nuevos, modificados, sinCambios } = boeSyncPreview;
+  const markReview = Boolean(document.getElementById('boe-opt-review')?.checked);
+  const updateSections = Boolean(document.getElementById('boe-opt-sections')?.checked);
+  const applyBtn = document.getElementById('boe-apply-btn');
+  const progEl = document.getElementById('boe-apply-progress');
+
+  applyBtn.disabled = true;
+  applyBtn.textContent = 'Aplicando...';
+  progEl.classList.remove('hidden');
+
+  try {
+    // 1. Sincronizar secciones nivel por nivel (reutilizando las existentes por nombre para no romper tests)
+    const secKeyToId = new Map();
+    if (updateSections && parsed.sections.length) {
+      progEl.textContent = `Sincronizando ${parsed.sections.length} secciones...`;
+      const existingSecs = getLeySecciones(leyId);
+      const findExistingSec = (nivel, parentId, nombre) =>
+        existingSecs.find(s => s.nivel === nivel && (s.parent_id || null) === (parentId || null) && norm(s.nombre) === norm(nombre));
+
+      for (const lvl of [1, 2, 3]) {
+        const levelItems = parsed.sections.filter(s => s.nivel === lvl);
+        const toInsert = [];
+        const pendingKeys = [];
+
+        for (const item of levelItems) {
+          const parentId = item.parentKey ? (secKeyToId.get(item.parentKey) || null) : null;
+          const ex = findExistingSec(lvl, parentId, item.nombre);
+          if (ex) {
+            secKeyToId.set(item.key, ex.id);
+          } else {
+            toInsert.push({ ley_id: leyId, nivel: lvl, parent_id: parentId, nombre: item.nombre, orden: item.orden });
+            pendingKeys.push(item.key);
+          }
+        }
+
+        if (toInsert.length) {
+          const created = await dbInsert('ley_secciones', toInsert);
+          created.forEach((row, i) => {
+            secKeyToId.set(pendingKeys[i], row.id);
+            existingSecs.push(row);
+          });
+        }
+      }
+    }
+
+    // 2. Insertar artículos nuevos en lotes de 50
+    if (nuevos.length) {
+      const rows = nuevos.map(a => ({
+        ley_id: leyId,
+        seccion_id: updateSections && a.secKey ? (secKeyToId.get(a.secKey) || null) : null,
+        numero: a.numero,
+        numero_orden: a.numero_orden,
+        titulo_articulo: a.titulo_articulo || '',
+        texto_oficial: a.texto_oficial || '',
+        estado: 'sin_tocar'
+      }));
+
+      for (let i = 0; i < rows.length; i += 50) {
+        const chunk = rows.slice(i, i + 50);
+        progEl.textContent = `Insertando artículos nuevos (${Math.min(i + chunk.length, rows.length)}/${rows.length})...`;
+        await dbInsert('articulos', chunk);
+      }
+    }
+
+    // 3. Actualizar artículos modificados (y reubicar sección/título en los sin cambios si cambió)
+    const updates = [];
+    const nowIso = new Date().toISOString();
+
+    for (const m of modificados) {
+      const patch = {
+        texto_oficial: m.incoming.texto_oficial,
+        numero_orden: m.incoming.numero_orden,
+        updated_at: nowIso
+      };
+      if (m.incoming.titulo_articulo) patch.titulo_articulo = m.incoming.titulo_articulo;
+      if (updateSections && m.incoming.secKey) {
+        patch.seccion_id = secKeyToId.get(m.incoming.secKey) || null;
+      }
+      if (markReview && normalizeForDiff(m.existing.texto_oficial)) {
+        patch.texto_anterior = m.existing.texto_oficial;
+        if (m.existing.estado !== 'sin_tocar') patch.estado = 'revisar';
+      }
+      updates.push({ id: m.existing.id, patch });
+    }
+
+    for (const sc of sinCambios) {
+      const patch = {};
+      if (updateSections && sc.incoming.secKey) {
+        const targetSec = secKeyToId.get(sc.incoming.secKey) || null;
+        if ((sc.existing.seccion_id || null) !== targetSec) patch.seccion_id = targetSec;
+      }
+      if (sc.incoming.titulo_articulo && !sc.existing.titulo_articulo) {
+        patch.titulo_articulo = sc.incoming.titulo_articulo;
+      }
+      if (Object.keys(patch).length) updates.push({ id: sc.existing.id, patch });
+    }
+
+    if (updates.length) {
+      for (let i = 0; i < updates.length; i += 8) {
+        const batch = updates.slice(i, i + 8);
+        progEl.textContent = `Actualizando artículos (${Math.min(i + batch.length, updates.length)}/${updates.length})...`;
+        await Promise.all(batch.map(u => dbUpdate('articulos', u.id, u.patch)));
+      }
+    }
+
+    // 4. Guardar código y fecha de última sincronización en la ley
+    const ley = db.leyes.find(x => x.id === leyId);
+    const leyPatch = {
+      codigo_boe: codigo,
+      ultima_actualizacion_boe: nowIso
+    };
+    if (!ley?.url_boe) leyPatch.url_boe = `https://www.boe.es/buscar/act.php?id=${codigo}`;
+    await dbUpdate('leyes', leyId, leyPatch);
+
+    boeSyncPreview = null;
+    closeModal();
+    showToast(`BOE sincronizado: ${nuevos.length} nuevos, ${modificados.length} modificados`, 'success');
+    render();
+  } catch (err) {
+    applyBtn.disabled = false;
+    applyBtn.textContent = 'Reintentar';
+    progEl.className = 'text-xs p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-200';
+    progEl.textContent = 'Error durante el guardado: ' + (err?.message || err);
+  }
+}
+
+// ============================================================================
+// SECCIONES Y ALTA MANUAL / RANGOS / VOLCADO POR TEXTO
+// ============================================================================
 function openSeccionModal(leyId, nivel, parentId = null, secId = null) {
   const sec = secId ? db.ley_secciones.find(s => s.id === secId) : null;
   const allSecs = getLeySecciones(leyId);
@@ -1174,6 +1946,7 @@ async function saveMoveArticlesToSeccion(e, leyId) {
 }
 
 function openArticleFromLey(articuloId, leyId) {
+  showArticleDiff = false;
   const navContext = db.articulos.filter(a => a.ley_id === leyId).sort((a, b) => a.numero_orden - b.numero_orden).map(a => a.id);
   navigate('articulo', { articuloId, navContext, returnView: 'ley_detalle' });
 }
@@ -1253,8 +2026,8 @@ async function saveRangeInLey(e, leyId) {
   e.preventDefault();
   const nums = parseRangeInput(document.getElementById('ley-range-inp').value);
   const seccion_id = document.getElementById('ley-range-sec')?.value || null;
-  const existing = new Set(db.articulos.filter(a => a.ley_id === leyId).map(a => a.numero));
-  const rows = nums.filter(n => !existing.has(n)).map(n => ({
+  const existing = new Set(db.articulos.filter(a => a.ley_id === leyId).map(a => a.numero.toLowerCase()));
+  const rows = nums.filter(n => !existing.has(n.toLowerCase())).map(n => ({
     ley_id: leyId, numero: n, numero_orden: parseArticleOrder(n), seccion_id, estado: 'sin_tocar'
   }));
   if (rows.length) {
